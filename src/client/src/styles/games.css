@@ -137,11 +137,17 @@
   box-shadow: 0 0 0 0.4em var(--kraft-deep), 0 1.4em 2.4em rgb(0 0 0 / 0.4);
 }
 .easel--pad { width: 100%; touch-action: none; box-shadow: 0 0 0 5px var(--kraft-deep); }
+/* On short phones the square pad shrinks so the tools and the send button still fit on screen. */
+.phone .easel--pad { width: min(100%, max(14rem, 100dvh - 29rem)); justify-self: center; }
+.pad-tools { gap: 0.4rem; }
+.pad-tools .key--small { padding-left: 0.75em; padding-right: 0.75em; }
+.pad-tools .key--small[aria-label^="Brush"] { width: 44px; padding: 0; justify-content: center; }
 .sketch__feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4em; align-content: start; font-size: 1.15em; }
 .sketch__feed li { display: flex; align-items: center; gap: 0.4em; padding: 0.3em 0.7em; border-radius: 999px; background: rgb(0 0 0 / 0.22); animation: rise 0.3s backwards; }
 .sketch__feed li.is-correct { background: var(--leaf); }
-.palette { display: flex; gap: 0.5rem; justify-content: space-between; }
-.swatch { width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.4); }
+.palette { display: flex; gap: 0.4rem; justify-content: space-between; min-width: 0; }
+/* Swatches shrink (down to 26px) so a long palette never pushes a narrow phone wider. */
+.swatch { flex: 0 1 38px; min-width: 26px; aspect-ratio: 1; height: auto; padding: 0; border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.4); }
 .swatch--on { border-color: var(--gilt); transform: scale(1.15); }
 
 @media (max-width: 900px) {

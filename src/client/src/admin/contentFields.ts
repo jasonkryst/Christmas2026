@@ -53,6 +53,14 @@ export const CONTENT_FIELDS: Record<string, ContentSpec> = {
     answer: { label: "What's inside", help: 'e.g. "Grandpa\'s old socks".' },
     note: { label: 'Points value', help: 'Whole number. Negative for duds (e.g. -300 for coal), up to 2000.' },
   },
+  'ticker-facts': {
+    prompt: { label: 'Fun fact', help: 'Start with an emoji, e.g. "🦌 Reindeer…". Keep it to one sentence.' },
+  },
+  'ticker-interviews': {
+    prompt: { label: 'What they told our reporter', help: 'One or two short lines. Played straight like a news clip.' },
+    answer: { label: 'Who is being interviewed', help: 'e.g. "Kevin, 8, home alone in suburban Chicago".' },
+    note: { label: 'Film or song', help: 'Optional, shown after the quote, e.g. "Home Alone".' },
+  },
   'sketchy-santa': {
     prompt: { label: 'Thing to draw' },
     alternates: { label: 'Other accepted guesses', help: 'One per line, e.g. "Sled" for Sleigh.' },

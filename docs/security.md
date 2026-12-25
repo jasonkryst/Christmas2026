@@ -30,10 +30,22 @@ A review of the whole app against the OWASP Top 10 (2021), plus a dependency aud
 3. **Set `ADMIN_PASSWORD` in `.env`.** Otherwise a generated password is printed in the container log on first start.
 4. **Snapshots hold seat tokens.** `room_snapshots` stores player and host tokens so parties survive restarts. They are only useful while a party is live (rooms expire after 8 hours idle). Keep database backups private.
 
-## Not done
+## OWASP ZAP baseline scan (2026-12-25)
 
-An automated OWASP ZAP baseline scan was planned, but Docker Desktop on the build machine became unresponsive after the C: drive filled up. To run it later against a running instance:
+Run against the production Docker image (`docker build`, served on a local port):
 
 ```sh
-docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://your-party-host
+docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:5081
 ```
+
+Result: **0 failures, 63 passes, 5 warnings**, all reviewed and accepted:
+
+| Warning | Risk | Decision |
+| --- | --- | --- |
+| CSP: `style-src 'unsafe-inline'` | Medium | Kept. React sets inline styles for live values (ticker speed, timers, tilts). Injecting a style would first need an HTML injection, which React's escaping prevents, and `script-src` stays strict. |
+| Cross-Origin-Embedder/Resource-Policy missing | Low | Not needed: the app uses no cross-origin isolation features (SharedArrayBuffer etc.) and loads nothing from other origins. |
+| Suspicious comments | Info | False positive: the `/admin` link text inside minified JavaScript. |
+| Storable and cacheable content | Info | Expected for the static client files. |
+| Modern web application | Info | Informational only. |
+
+Re-run it against your own host after deploying: `zap-baseline.py -t https://your-party-host`.

@@ -34,6 +34,17 @@ public static class PublicEndpoints
             return Results.Ok(items.Select(i => i.Prompt).OrderBy(_ => Random.Shared.Next()).Take(40));
         }).RequireRateLimiting("lookup");
 
+        // "On the scene" interviews for the ticker: quote, who said it, and where they're from.
+        api.MapGet("/ticker-interviews", (NorthPole.Api.Persistence.ContentCache cache) =>
+        {
+            var items = cache.GetItems(GameCatalog.TickerInterviews.Id);
+            if (items.Count == 0) items = NorthPole.Core.Content.SeedContent.For(GameCatalog.TickerInterviews.Id);
+            return Results.Ok(items
+                .Where(i => !string.IsNullOrWhiteSpace(i.Answer))
+                .Select(i => new { quote = i.Prompt, who = i.Answer, from = i.Note })
+                .OrderBy(_ => Random.Shared.Next()).Take(40));
+        }).RequireRateLimiting("lookup");
+
         api.MapPost("/rooms", (CreateRoomRequest req, RoomManager rooms, HostPinService pin) =>
         {
             if (!pin.Check(req.Pin)) return Results.Json(new { error = "That's not the right host PIN." }, statusCode: 403);

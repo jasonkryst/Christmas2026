@@ -301,6 +301,9 @@ public static class AdminEndpoints
                 else if (!int.TryParse(entry.Note, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var v) || v is < -1000 or > 2000)
                     error = "The points value must be a whole number from -1000 to 2000.";
                 break;
+            case "ticker-interviews":
+                if (entry.Answer is null) error = "Say who is being interviewed.";
+                break;
             case "cocoa-estimates":
                 if (!double.TryParse(entry.Answer, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
                     error = "Estimates need a numeric answer (e.g. 364 or 12.5).";

@@ -24,8 +24,13 @@ public sealed class GameCatalog
         "ticker-facts", "TV Ticker Facts", "📰", "Fun facts that scroll along the bottom of the TV between rounds.",
         ["Shown in the North Pole News ticker on the TV."]);
 
-    /// <summary>Every content type an admin can edit: games that use content, plus the ticker facts.</summary>
-    public IReadOnlyList<GameInfo> ContentTypes => All.Where(g => g.UsesContent).Append(TickerFacts).ToList();
+    /// <summary>"On the scene" interviews for the ticker: Prompt = the quote, Answer = who said it, Note = the film or song.</summary>
+    public static readonly GameInfo TickerInterviews = new(
+        "ticker-interviews", "TV Ticker Interviews", "🎤", "Christmas film and song characters \"interviewed\" on the North Pole News ticker.",
+        ["Shown in the North Pole News ticker on the TV, with a LIVE tab."]);
+
+    /// <summary>Every content type an admin can edit: games that use content, plus the ticker facts and interviews.</summary>
+    public IReadOnlyList<GameInfo> ContentTypes => All.Where(g => g.UsesContent).Append(TickerFacts).Append(TickerInterviews).ToList();
 
     public GameInfo Info(string id) => _games[id].Info;
 

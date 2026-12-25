@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import type { HostView, NewsItem } from '../lib/types'
 
-interface Slot { key: string; kind: string; text: string; breaking: boolean }
+interface Interview { quote: string; who: string; from?: string | null }
+interface Slot { key: string; kind: string; text: string; breaking: boolean; interview?: Interview }
 
 /** Ticker shows between questions only, so it never competes with something people must read. */
 export function tickerVisible(view: HostView) {
@@ -16,6 +17,7 @@ export function tickerVisible(view: HostView) {
  */
 export function NewsTicker({ view, hidden }: { view: HostView; hidden: boolean }) {
   const [facts, setFacts] = useState<string[]>([])
+  const [interviews, setInterviews] = useState<Interview[]>([])
   const [slot, setSlot] = useState<Slot | null>(null)
   const seen = useRef(new Set<number>())
   const turn = useRef(0)
@@ -23,7 +25,10 @@ export function NewsTicker({ view, hidden }: { view: HostView; hidden: boolean }
   useEffect(() => { viewRef.current = view })
 
   useEffect(() => {
-    const load = () => api<string[]>('/api/ticker-facts').then(setFacts).catch(() => {})
+    const load = () => {
+      api<string[]>('/api/ticker-facts').then(setFacts).catch(() => {})
+      api<Interview[]>('/api/ticker-interviews').then(setInterviews).catch(() => {})
+    }
     load()
     const id = setInterval(load, 15 * 60 * 1000)
     return () => clearInterval(id)
@@ -57,9 +62,14 @@ export function NewsTicker({ view, hidden }: { view: HostView; hidden: boolean }
       const n = news[news.length - 1 - (Math.floor(t / 2) % Math.min(news.length, 6))]
       return { key: `r${t}`, kind: n.kind, text: n.text, breaking: false }
     }
+    // Quiet slots alternate between a fun fact and an "on the scene" interview.
+    if (interviews.length && (t % 4 === 2 || !facts.length)) {
+      const iv = interviews[Math.floor(t / 4) % interviews.length]
+      return { key: `i${t}`, kind: 'interview', text: `${iv.who}: "${iv.quote}" ${iv.from ?? ''}`, breaking: false, interview: iv }
+    }
     if (facts.length) return { key: `f${t}`, kind: 'fact', text: facts[t % facts.length], breaking: false }
     return { key: `w${t}`, kind: 'fact', text: `🎅 Join the fun at ${window.location.host} with code ${v.roomCode}`, breaking: false }
-  }, [facts])
+  }, [facts, interviews])
 
   // Constant reading speed: longer text scrolls for longer.
   const seconds = slot ? Math.max(9, 6 + slot.text.length * 0.16) : 0
@@ -76,10 +86,14 @@ export function NewsTicker({ view, hidden }: { view: HostView; hidden: boolean }
   if (!slot || hidden) return <div className="ticker-spacer" />
   return (
     <div className="ticker" role="marquee" aria-label="North Pole News">
-      <span className={`ticker__tab${slot.breaking ? ' ticker__tab--breaking' : ''}`}>{slot.breaking ? 'BREAKING' : 'NORTH POLE NEWS'}</span>
+      <span className={`ticker__tab${slot.breaking ? ' ticker__tab--breaking' : ''}${slot.interview ? ' ticker__tab--live' : ''}`}>
+        {slot.breaking ? 'BREAKING' : slot.interview ? <><span className="ticker__dot" aria-hidden="true" />🎤 LIVE</> : 'NORTH POLE NEWS'}
+      </span>
       <div className="ticker__track">
         <span key={slot.key} className={`ticker__item ticker__item--${slot.kind}`} style={{ animationDuration: `${seconds}s` }}>
-          {slot.text}
+          {slot.interview
+            ? <><span className="ticker__who">{slot.interview.who}:</span> “{slot.interview.quote}”{slot.interview.from && <span className="ticker__from"> · {slot.interview.from}</span>}</>
+            : slot.text}
         </span>
       </div>
     </div>
