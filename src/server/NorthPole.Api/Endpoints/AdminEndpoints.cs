@@ -53,7 +53,7 @@ public static class AdminEndpoints
         {
             var counts = await db.Content.AsNoTracking().GroupBy(c => c.GameType)
                 .Select(g => new { gameType = g.Key, total = g.Count(), enabled = g.Count(c => c.Enabled) }).ToListAsync(ct);
-            return Results.Ok(rooms.Catalog.All.Select(info => new
+            return Results.Ok(rooms.Catalog.ContentTypes.Select(info => new
             {
                 game = info,
                 total = counts.FirstOrDefault(c => c.gameType == info.Id)?.total ?? 0,
@@ -236,7 +236,7 @@ public static class AdminEndpoints
     {
         error = null;
         static List<string> Clean(List<string>? xs) => (xs ?? []).Select(x => x?.Trim() ?? "").Where(x => x.Length > 0).Distinct().Take(20).ToList();
-        if (string.IsNullOrWhiteSpace(req.GameType) || !rooms.Catalog.Contains(req.GameType)) { error = "Unknown game type."; return null; }
+        if (string.IsNullOrWhiteSpace(req.GameType) || !rooms.Catalog.ContentTypes.Any(t => t.Id == req.GameType)) { error = "Unknown game type."; return null; }
         if (string.IsNullOrWhiteSpace(req.Prompt)) { error = "Prompt is required."; return null; }
         var entry = new ContentEntry
         {
@@ -259,6 +259,10 @@ public static class AdminEndpoints
             case "fibbing-elves":
                 if (!entry.Prompt.Contains("___")) error = "Facts need a blank written as ___ (three underscores).";
                 else if (entry.Answer is null) error = "Facts need the true answer.";
+                break;
+            case "sleigh-sort":
+                if (entry.Alternates.Count is < 3 or > 6) error = "Sorting puzzles need 3 to 6 items, listed in the correct order.";
+                else if (entry.Answer is not null && entry.Answer.Split('|').Length != entry.Alternates.Count) error = "Labels must have one value per item, separated by |.";
                 break;
             case "cocoa-estimates":
                 if (!double.TryParse(entry.Answer, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))

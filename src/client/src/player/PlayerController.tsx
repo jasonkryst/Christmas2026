@@ -4,16 +4,20 @@ import { GAMES } from '../games'
 import { buzz } from '../lib/sound'
 import type { GameInfo, PlayerView } from '../lib/types'
 import { HeadElfLobby } from './HeadElfLobby'
+import { ReactionTray } from '../components/Reactions'
+import { HolidayNotes } from '../components/HolidayNotes'
 
 interface Props {
   view: PlayerView
   act: (action: string, data?: unknown) => void
   command: (command: string, data?: unknown) => Promise<string | null | undefined>
   onLeave: () => void
+  react: (emoji: string) => void
+  sendNote: (to: string | null, text: string, anonymous: boolean) => Promise<string | null | undefined>
 }
 
 /** Everything a phone shows. Pure function of the player's snapshot. */
-export function PlayerController({ view, act, command, onLeave }: Props) {
+export function PlayerController({ view, act, command, onLeave, react, sendNote }: Props) {
   const ui = view.game ? GAMES[view.game.id] : undefined
   const [error, setError] = useState<string | null>(null)
   const run = async (cmd: string, data?: unknown) => {
@@ -28,7 +32,7 @@ export function PlayerController({ view, act, command, onLeave }: Props) {
   useEffect(() => { if (prev.current !== phaseKey) { prev.current = phaseKey; buzz(20) } }, [phaseKey])
 
   return (
-    <div className={`phone phone--${view.stage}`}>
+    <div className={`phone phone--${view.stage}${view.you.isHeadElf && view.stage !== 'lobby' ? ' phone--elf' : ''}`}>
       <header className="phone__top">
         <Avatar id={view.you.avatar} size={40} />
         <span className="phone__me">
@@ -62,6 +66,8 @@ export function PlayerController({ view, act, command, onLeave }: Props) {
               </>}
         </footer>
       )}
+      <ReactionTray onReact={react} />
+      <HolidayNotes view={view} send={sendNote} />
     </div>
   )
 }

@@ -1,0 +1,18 @@
+[
+  { "prompt": "Christmas films — oldest first", "alternates": ["It's a Wonderful Life", "Home Alone", "Elf", "Klaus"], "answer": "1946|1990|2003|2019" },
+  { "prompt": "Christmas songs — oldest first", "alternates": ["Jingle Bells", "White Christmas", "Rockin' Around the Christmas Tree", "All I Want for Christmas Is You"], "answer": "1857|1942|1958|1994" },
+  { "prompt": "Smallest to biggest", "alternates": ["Snowflake", "Candy cane", "Reindeer", "Rockefeller Center Christmas tree"] },
+  { "prompt": "In 'The Twelve Days of Christmas' — earliest day first", "alternates": ["Two turtle doves", "Five gold rings", "Seven swans a-swimming", "Ten lords a-leaping"], "answer": "Day 2|Day 5|Day 7|Day 10" },
+  { "prompt": "Santa's reindeer in the order they're named in 'A Visit from St. Nicholas'", "alternates": ["Dasher", "Prancer", "Comet", "Blitzen"], "answer": "1st|3rd|5th|8th", "note": "Now, Dasher! now, Dancer! now, Prancer and Vixen! On, Comet! on, Cupid! on, Donder and Blitzen!" },
+  { "prompt": "Christmas firsts — oldest first", "alternates": ["First commercial Christmas card", "Electric Christmas tree lights", "Rudolph the Red-Nosed Reindeer's story", "'Frosty the Snowman' song"], "answer": "1843|1882|1939|1950", "note": "Rudolph was created by Robert L. May for a Montgomery Ward store booklet." },
+  { "prompt": "Lightest to heaviest", "alternates": ["Snowball", "Christmas turkey", "Reindeer", "Polar bear"] },
+  { "prompt": "Who celebrates Christmas Day first? (earliest time zone first)", "alternates": ["Kiribati (Christmas Island)", "Sydney, Australia", "London, UK", "Honolulu, Hawaii"], "answer": "UTC+14|UTC+11|UTC+0|UTC−10" },
+  { "prompt": "Holiday classics — oldest first", "alternates": ["How the Grinch Stole Christmas! (TV special)", "The Nightmare Before Christmas", "The Polar Express", "Arthur Christmas"], "answer": "1966|1993|2004|2011" },
+  { "prompt": "Fewest to most", "alternates": ["Points on a snowflake", "Santa's reindeer (counting Rudolph)", "Days of Christmas", "Gifts in 'The Twelve Days of Christmas', all repeats counted"], "answer": "6|9|12|364" },
+  { "prompt": "Christmas songs — oldest first", "alternates": ["Silent Night", "Deck the Halls (English words)", "Frosty the Snowman", "Last Christmas"], "answer": "1818|1862|1950|1984" },
+  { "prompt": "Home Alone films — first to last", "alternates": ["Home Alone", "Home Alone 2: Lost in New York", "Home Alone 3", "Home Sweet Home Alone"], "answer": "1990|1992|1997|2021" },
+  { "prompt": "Christmas dinner birds — biggest first", "alternates": ["Turkey", "Goose", "Duck", "Quail"] },
+  { "prompt": "Order these as you'd build a snowman — first step first", "alternates": ["Roll the big bottom ball", "Stack the middle ball", "Add the head", "Give it a carrot nose"] },
+  { "prompt": "Coldest to warmest", "alternates": ["Antarctica in winter", "The North Pole in winter", "A freezer", "A cup of cocoa"], "note": "Antarctica's winter averages around −60 °C inland; the North Pole is closer to −40 °C." },
+  { "prompt": "Christmas Eve, in order — earliest first", "alternates": ["Hang the stockings", "Leave out cookies and milk", "Go to sleep", "Santa comes down the chimney"] }
+]

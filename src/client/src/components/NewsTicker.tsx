@@ -1,0 +1,87 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { api } from '../lib/api'
+import type { HostView, NewsItem } from '../lib/types'
+
+interface Slot { key: string; kind: string; text: string; breaking: boolean }
+
+/** Ticker shows between questions only, so it never competes with something people must read. */
+export function tickerVisible(view: HostView) {
+  if (view.stage !== 'playing') return true
+  return /reveal|result|unmask/.test(view.phase ?? '')
+}
+
+/**
+ * "North Pole News": a TV-style lower third. Fresh headlines (leader changes, notes to everyone)
+ * jump the queue as BREAKING; otherwise it rotates recent news, fun facts and the standings.
+ */
+export function NewsTicker({ view, hidden }: { view: HostView; hidden: boolean }) {
+  const [facts, setFacts] = useState<string[]>([])
+  const [slot, setSlot] = useState<Slot | null>(null)
+  const seen = useRef(new Set<number>())
+  const turn = useRef(0)
+  const viewRef = useRef(view)
+  useEffect(() => { viewRef.current = view })
+
+  useEffect(() => {
+    const load = () => api<string[]>('/api/ticker-facts').then(setFacts).catch(() => {})
+    load()
+    const id = setInterval(load, 15 * 60 * 1000)
+    return () => clearInterval(id)
+  }, [])
+
+  // Headlines that existed before the TV loaded aren't "breaking".
+  const primed = useRef(false)
+  useEffect(() => {
+    if (primed.current) return
+    primed.current = true
+    for (const n of view.news ?? []) seen.current.add(n.id)
+  }, [view.news])
+
+  const pickNext = useMemo(() => () => {
+    const v = viewRef.current
+    const news: NewsItem[] = v.news ?? []
+    // Joins are nice in rotation but never "breaking"; otherwise the newest headline wins.
+    for (const n of news) if (n.kind === 'join') seen.current.add(n.id)
+    const fresh = [...news].reverse().find((n) => !seen.current.has(n.id))
+    if (fresh) {
+      seen.current.add(fresh.id)
+      return { key: `n${fresh.id}`, kind: fresh.kind, text: fresh.text, breaking: true }
+    }
+    const t = turn.current++
+    const standings = v.stage !== 'lobby' && v.players.some((p) => p.score > 0)
+    if (standings && t % 4 === 3) {
+      const ranked = v.ranking.map((id) => v.players.find((p) => p.id === id)!).filter(Boolean).slice(0, 5)
+      return { key: `s${t}`, kind: 'standings', text: '🏁 Standings: ' + ranked.map((p, i) => `${i + 1}. ${p.name} ${p.score.toLocaleString()}`).join('   •   '), breaking: false }
+    }
+    if (t % 2 === 1 && news.length) {
+      const n = news[news.length - 1 - (Math.floor(t / 2) % Math.min(news.length, 6))]
+      return { key: `r${t}`, kind: n.kind, text: n.text, breaking: false }
+    }
+    if (facts.length) return { key: `f${t}`, kind: 'fact', text: facts[t % facts.length], breaking: false }
+    return { key: `w${t}`, kind: 'fact', text: `🎅 Join the fun at ${window.location.host} with code ${v.roomCode}`, breaking: false }
+  }, [facts])
+
+  // Constant reading speed: longer text scrolls for longer.
+  const seconds = slot ? Math.max(9, 6 + slot.text.length * 0.16) : 0
+
+  // Roll to the next item on a timer (animation events don't fire with reduced motion).
+  // While hidden it holds still, so breaking news waits for the next reveal instead of being lost.
+  useEffect(() => {
+    if (hidden) return
+    if (!slot) { setSlot(pickNext()); return }
+    const id = setTimeout(() => setSlot(pickNext()), seconds * 1000)
+    return () => clearTimeout(id)
+  }, [slot, pickNext, hidden, seconds])
+
+  if (!slot || hidden) return <div className="ticker-spacer" />
+  return (
+    <div className="ticker" role="marquee" aria-label="North Pole News">
+      <span className={`ticker__tab${slot.breaking ? ' ticker__tab--breaking' : ''}`}>{slot.breaking ? 'BREAKING' : 'NORTH POLE NEWS'}</span>
+      <div className="ticker__track">
+        <span key={slot.key} className={`ticker__item ticker__item--${slot.kind}`} style={{ animationDuration: `${seconds}s` }}>
+          {slot.text}
+        </span>
+      </div>
+    </div>
+  )
+}

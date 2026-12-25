@@ -8,4 +8,5 @@ public sealed record GameInfo(
     string Tagline,
     IReadOnlyList<string> HowTo,
     int MinPlayers = 1,
-    int ApproxMinutes = 4);
+    int ApproxMinutes = 4,
+    bool UsesContent = true);

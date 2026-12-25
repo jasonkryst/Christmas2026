@@ -35,6 +35,15 @@ export const CONTENT_FIELDS: Record<string, ContentSpec> = {
     answer: { label: 'The number', help: 'Digits only, e.g. 364 or 12.5.' },
     note: { label: 'Explanation', help: 'Optional, shown at the reveal.' },
   },
+  'sleigh-sort': {
+    prompt: { label: 'Sorting rule', help: 'e.g. "Christmas films — oldest first".' },
+    alternates: { label: 'Items in the CORRECT order', help: 'One per line, 3 to 6. Players see them shuffled.' },
+    answer: { label: 'Labels (optional)', help: 'One per item, separated by |, shown at the reveal. e.g. 1946|1990|2003|2019' },
+    note: { label: 'Fun fact', help: 'Optional, shown at the reveal.' },
+  },
+  'secret-santa': {
+    prompt: { label: 'Personal question', help: 'Something everyone can answer about themselves, e.g. "Best present you ever got?"' },
+  },
   'sketchy-santa': {
     prompt: { label: 'Thing to draw' },
     alternates: { label: 'Other accepted guesses', help: 'One per line, e.g. "Sled" for Sleigh.' },

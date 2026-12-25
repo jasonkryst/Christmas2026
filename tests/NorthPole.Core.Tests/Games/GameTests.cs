@@ -278,7 +278,7 @@ public class SeedContentTests
     [Fact]
     public void Seed_EveryGameHasContent()
     {
-        foreach (var info in NorthPole.Core.Games.GameCatalog.CreateDefault().All.Where(g => g.Id != SnowballShowdownGame.GameId))
+        foreach (var info in NorthPole.Core.Games.GameCatalog.CreateDefault().All.Where(g => g.UsesContent))
             Assert.True(SeedContent.For(info.Id).Count >= 10, $"{info.Id} needs seed content");
     }
 
@@ -304,4 +304,114 @@ public class SeedContentTests
     public void Seed_EstimatesAreNumbers() =>
         Assert.All(SeedContent.For(CocoaEstimatesGame.GameId), q =>
             Assert.True(double.TryParse(q.Answer, NumberStyles.Float, CultureInfo.InvariantCulture, out _), q.Prompt));
+}
+
+public class SleighSortTests
+{
+    private static Harness Setup()
+    {
+        var content = new ListContent(Enumerable.Range(0, 4).Select(i =>
+            new ContentItem(Guid.NewGuid(), NorthPole.Core.Games.SleighSort.SleighSortGame.GameId, $"Q{i}", "1|2|3|4", ["a", "b", "c", "d"], null, [])).ToArray());
+        return new Harness(content).WithPlayers("Perfect", "Half", "Junk").StartGame(NorthPole.Core.Games.SleighSort.SleighSortGame.GameId);
+    }
+
+    /// <summary>Card ids in the order that spells out the given item texts.</summary>
+    private static int[] OrderFor(System.Text.Json.JsonElement round, params string[] texts) =>
+        texts.Select(t => round.GetProperty("cards").EnumerateArray().First(c => c.GetProperty("text").GetString() == t).GetProperty("id").GetInt32()).ToArray();
+
+    [Fact]
+    public void SleighSort_ScoresSlotsAndPerfectBonus()
+    {
+        var h = Setup();
+        var round = h.PlayerRound(h.P("Perfect"));
+        h.Act(h.P("Perfect"), "lock", new { order = OrderFor(round, "a", "b", "c", "d") });
+        h.Act(h.P("Junk"), "lock", new { order = new[] { 0, 0, 1, 2 } }); // not a permutation: ignored
+        h.Wait(5);
+        h.Act(h.P("Half"), "lock", new { order = OrderFor(round, "a", "b", "d", "c") });
+        h.Act(h.P("Half"), "lock", new { order = OrderFor(round, "a", "b", "c", "d") }); // second lock ignored
+        Assert.Equal("sort", h.Phase); // Junk hasn't locked validly
+        h.Wait(31);
+        Assert.Equal("reveal", h.Phase);
+        Assert.True(h.P("Perfect").Score >= 400 + 200 + 190);
+        Assert.Equal(200, h.P("Half").Score);
+        Assert.Equal(0, h.P("Junk").Score);
+    }
+
+    [Fact]
+    public void SleighSort_NeverStartsAlreadySorted()
+    {
+        var h = Setup();
+        var texts = h.HostRound().GetProperty("cards").EnumerateArray().Select(c => c.GetProperty("text").GetString()).ToArray();
+        Assert.NotEqual(new[] { "a", "b", "c", "d" }, texts);
+    }
+}
+
+public class ChimneyDropTests
+{
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0.5, 1000)]
+    [InlineData(0.25, 500)]
+    [InlineData(1.0, 0)]
+    public void ChimneyDrop_TriangleWave(double fraction, double expected) =>
+        Assert.Equal(expected, NorthPole.Core.Games.ChimneyDrop.ChimneyDropGame.PositionAt(fraction * 2, 2), 3);
+
+    [Fact]
+    public void ChimneyDrop_UsesClaimedTimeWithinLagWindow_AndOneDropEach()
+    {
+        var h = new Harness().WithPlayers("A", "B").StartGame(NorthPole.Core.Games.ChimneyDrop.ChimneyDropGame.GameId);
+        Assert.Equal("ready", h.Phase);
+        h.Wait(3.6);
+        Assert.Equal("drop", h.Phase);
+        var round = h.HostRound();
+        var start = round.GetProperty("dropStart").GetInt64();
+        var target = round.GetProperty("target").GetInt32();
+        var period = round.GetProperty("period").GetDouble();
+        // Time (on the way out) at which the present is exactly over the chimney.
+        var hitMs = start + (long)(target / 1000.0 * (period / 2) * 1000);
+        while (DateTimeOffset.FromUnixTimeMilliseconds(hitMs) < h.Clock.Now - TimeSpan.FromSeconds(1)) hitMs += (long)(period * 1000);
+        h.Clock.Now = DateTimeOffset.FromUnixTimeMilliseconds(hitMs).AddMilliseconds(400); // tap arrives 400 ms late
+        h.Act(h.P("A"), "drop", new { at = hitMs });
+        h.Act(h.P("A"), "drop", new { at = hitMs }); // second drop ignored
+        Assert.Equal(600, h.P("A").Score);
+        h.Act(h.P("B"), "drop", new { at = 0 }); // absurd claim → clamped, still one drop
+        Assert.Equal("result", h.Phase);
+    }
+}
+
+public class SecretSantaTests
+{
+    [Fact]
+    public void SecretSanta_GuessersScore_AuthorEarnsForFooling()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy").StartGame(NorthPole.Core.Games.SecretSanta.SecretSantaGame.GameId);
+        Assert.Equal("write", h.Phase);
+        h.Act(h.P("Ann"), "write", new { text = "A pony" });
+        h.Act(h.P("Ben"), "write", new { text = "Socks" });
+        h.Act(h.P("Cy"), "write", new { text = "   " }); // blank ignored
+        Assert.Equal("write", h.Phase);
+        h.Act(h.P("Cy"), "write", new { text = "A drone" });
+        Assert.Equal("guess", h.Phase);
+
+        var round = h.HostRound();
+        var text = round.GetProperty("text").GetString();
+        var author = text == "A pony" ? h.P("Ann") : text == "Socks" ? h.P("Ben") : h.P("Cy");
+        var others = h.Players.Where(p => p != author).ToList();
+        h.Act(author, "guess", new { playerId = others[0].Id }); // authors can't guess their own
+        h.Act(others[0], "guess", new { playerId = author.Id });   // right
+        h.Act(others[1], "guess", new { playerId = others[0].Id }); // wrong → author fooled one
+        Assert.Equal("unmask", h.Phase);
+        Assert.Equal(200, others[0].Score);
+        Assert.Equal(0, others[1].Score);
+        Assert.Equal(100, author.Score);
+    }
+
+    [Fact]
+    public void SecretSanta_SkipsWhenTooFewAnswers()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy", "Di", "Ed", "Flo").StartGame(NorthPole.Core.Games.SecretSanta.SecretSantaGame.GameId);
+        h.Act(h.P("Ann"), "write", new { text = "Only me" });
+        h.Wait(61);
+        Assert.NotEqual("guess", h.Phase); // a single answer has nobody to guess between
+    }
 }

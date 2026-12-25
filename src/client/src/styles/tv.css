@@ -214,3 +214,18 @@
   .board__row { grid-template-columns: 1.6em auto 1fr auto; }
   .board__bar, .board__delta { display: none; }
 }
+
+/* ------------------------------------------------------------ North Pole News ticker */
+.tv { grid-template-rows: auto 1fr auto auto; }
+.ticker { display: flex; align-items: stretch; height: 2.6em; margin: 0 2em 0.3em; border-radius: 0.5em; overflow: hidden; background: var(--kraft); color: var(--pine-deep); box-shadow: 0 0.3em 1em rgb(0 0 0 / 0.35); animation: rise 0.5s backwards; }
+.ticker__tab { flex: none; display: flex; align-items: center; padding: 0 1em; background: var(--cranberry); color: var(--frost); font-family: var(--font-display); font-weight: 800; letter-spacing: 0.06em; font-size: 1.05em; }
+.ticker__tab--breaking { background: var(--gilt); color: var(--pine-deep); animation: breaking 0.8s ease-in-out 3; }
+@keyframes breaking { 50% { filter: brightness(1.25); transform: scale(1.04); } }
+.ticker__track { position: relative; flex: 1; overflow: hidden; }
+.ticker__item { position: absolute; top: 50%; left: 0; white-space: nowrap; font-size: 1.35em; font-weight: 700; transform: translate(100vw, -50%); animation: ticker-scroll linear forwards; }
+.ticker__item--note, .ticker__item--anon { color: var(--cranberry); }
+.ticker__item--lead, .ticker__item--win { color: #8a5a00; }
+@keyframes ticker-scroll { from { transform: translate(100vw, -50%); } to { transform: translate(-100%, -50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .ticker__item { animation: none !important; transform: translate(1em, -50%); }
+}

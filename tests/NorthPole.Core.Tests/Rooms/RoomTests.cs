@@ -142,3 +142,31 @@ public class RoomTests
         Assert.NotNull(mgr.Find(mgr.Rooms.First().Code.ToLowerInvariant()));
     }
 }
+
+public class NotesAndNewsTests
+{
+    private static System.Text.Json.JsonElement View(Harness h, object v) =>
+        System.Text.Json.JsonSerializer.SerializeToElement(v, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+
+    [Fact]
+    public void Notes_PrivateAnonymousAndBroadcast_WithCooldown()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy");
+        Assert.Null(h.Room.SendNote(h.P("Ann").Id, h.P("Ben").Id, "nice hat", anonymous: true));
+        Assert.NotNull(h.Room.SendNote(h.P("Ann").Id, null, "too soon", anonymous: false)); // cooldown
+        h.Clock.Advance(9);
+        Assert.Null(h.Room.SendNote(h.P("Ann").Id, null, "Merry Christmas all!", anonymous: false));
+        Assert.NotNull(h.Room.SendNote(h.P("Ben").Id, h.P("Ben").Id, "me", anonymous: false)); // not to yourself
+        Assert.NotNull(h.Room.SendNote(h.P("Cy").Id, null, "   ", anonymous: false)); // empty
+
+        var ben = View(h, h.Room.PlayerView(h.P("Ben").Id)!).GetProperty("inbox");
+        Assert.Equal(2, ben.GetArrayLength());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, ben[0].GetProperty("from").ValueKind); // anonymous
+        Assert.Equal("Ann", ben[1].GetProperty("from").GetProperty("name").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, View(h, h.Room.PlayerView(h.P("Ann").Id)!).GetProperty("inbox").ValueKind);
+
+        var news = View(h, h.Room.HostView()).GetProperty("news").EnumerateArray().Select(n => n.GetProperty("text").GetString()).ToList();
+        Assert.Contains(news, t => t!.Contains("Merry Christmas all!"));
+        Assert.DoesNotContain(news, t => t!.Contains("nice hat")); // private stays private
+    }
+}

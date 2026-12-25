@@ -58,3 +58,4 @@ a { color: var(--gilt); }
     transition-duration: 0.01ms !important;
   }
 }
+.small { font-size: 0.85em; }

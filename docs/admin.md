@@ -4,7 +4,7 @@ Open `/admin` and log in. The first admin is created from `ADMIN_USERNAME` / `AD
 
 ## Questions
 
-Every game except Snowball Showdown draws its content from the database. Pick a game on the left to see its items.
+Every game except Snowball Showdown and Chimney Drop draws its content from the database, and so does the TV's news ticker. Pick a game on the left to see its items.
 
 - **Add item**: the form's labels change per game and explain each field (for example, quiz questions need a correct answer plus at least 3 wrong answers, and Fibbing Elves facts need a `___` blank).
 - **Turn off / Turn on**: hides an item from games without deleting it.
@@ -27,6 +27,11 @@ Inside a party, content isn't repeated until a game runs out of unseen items. Ed
 | Merry Minds | Category | | | | |
 | Cocoa Estimates | Question | Number | | Explanation | |
 | Sketchy Santa | Thing to draw | | Other accepted guesses | | |
+| Sleigh Sort | Sorting rule | Labels, one per item, separated by `\|` (optional) | The items **in the correct order** (3–6) | Fun fact | |
+| Secret Santa | A personal question | | | | |
+| TV Ticker Facts | A fun fact for the TV ticker | | | | |
+
+Snowball Showdown and Chimney Drop don't use questions, so they aren't listed.
 
 Typed answers are matched forgivingly: case, accents, punctuation, a leading "the", plurals and small typos are all ignored.
 

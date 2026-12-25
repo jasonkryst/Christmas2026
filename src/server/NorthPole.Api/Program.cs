@@ -14,6 +14,10 @@ using NorthPole.Core.Games;
 using NorthPole.Core.Rooms;
 using NorthPole.Data;
 
+// The built client lands in wwwroot (Docker copies it there). In development it may not exist yet;
+// make sure it does so static-file hosting doesn't refuse to start.
+Directory.CreateDirectory(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"));
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------------------------------------------------------------- configuration
