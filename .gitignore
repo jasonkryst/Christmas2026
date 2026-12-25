@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+node_modules/
+dist/
+*.user
+.vs/
+.vscode/
+.idea/
+# local env
+.env
+*.local
+src/server/NorthPole.Api/wwwroot/
+TestResults/
+.remember/
