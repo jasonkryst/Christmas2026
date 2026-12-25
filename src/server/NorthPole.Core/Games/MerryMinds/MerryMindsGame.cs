@@ -19,6 +19,14 @@ public sealed class MerryMindsGame : GameModule
     public const int HerdPoints = 400;
     public const int PackPoints = 150;
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("prompts", "Prompts", (int)PromptCount, 2, 8),
+        new("seconds", "Seconds to answer", (int)AnswerSeconds, 10, 60, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed class Group
     {
         public required string Label { get; set; }
@@ -41,7 +49,7 @@ public sealed class MerryMindsGame : GameModule
 
     public override void Start()
     {
-        _prompts = Ctx.DrawContent(GameId, PromptCount).ToList();
+        _prompts = Ctx.DrawContent(GameId, Setting("prompts")).ToList();
         Next();
     }
 
@@ -51,7 +59,7 @@ public sealed class MerryMindsGame : GameModule
         _answers.Clear();
         _groups = [];
         if (_index >= _prompts.Count) { Finish(); return; }
-        SetPhase("answer", AnswerSeconds);
+        SetPhase("answer", Setting("seconds"));
         Ctx.Cue("question");
     }
 

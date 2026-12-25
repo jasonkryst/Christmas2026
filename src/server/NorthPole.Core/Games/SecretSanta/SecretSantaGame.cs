@@ -18,6 +18,15 @@ public sealed class SecretSantaGame : GameModule
     public const int CorrectPoints = 200;
     public const int FoolPoints = 100;
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("rounds", "Questions (0 = automatic: 2 for small parties, else 1)", 0, 0, 4),
+        new("write", "Seconds to write", (int)WriteSeconds, 20, 150, "s"),
+        new("guess", "Seconds to guess", (int)GuessSeconds, 8, 45, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed record Entry(Guid Author, string Text);
 
     private List<string> _prompts = [];
@@ -38,7 +47,7 @@ public sealed class SecretSantaGame : GameModule
 
     public override void Start()
     {
-        var rounds = Ctx.Players.Count <= 5 ? 2 : 1;
+        var rounds = Setting("rounds") is > 0 and var n ? n : Ctx.Players.Count <= 5 ? 2 : 1;
         _prompts = Ctx.DrawContent(GameId, rounds).Select(i => i.Prompt).ToList();
         NextPrompt();
     }
@@ -50,7 +59,7 @@ public sealed class SecretSantaGame : GameModule
         _entries = [];
         _entryIndex = -1;
         if (_promptIndex >= _prompts.Count) { Finish(); return; }
-        SetPhase("write", WriteSeconds);
+        SetPhase("write", Setting("write"));
         Ctx.Cue("question");
     }
 
@@ -59,7 +68,7 @@ public sealed class SecretSantaGame : GameModule
         _entryIndex++;
         _guesses.Clear();
         if (_entryIndex >= _entries.Count) { NextPrompt(); return; }
-        SetPhase("guess", GuessSeconds);
+        SetPhase("guess", Setting("guess"));
         Ctx.Cue("whoosh");
     }
 

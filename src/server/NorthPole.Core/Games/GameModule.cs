@@ -14,6 +14,16 @@ public abstract class GameModule
 {
     public abstract GameInfo Info { get; }
 
+    /// <summary>Numbers an admin may tune for this game (see docs/admin.md). Defaults apply when unset.</summary>
+    public virtual IReadOnlyList<GameSetting> Settings => [];
+
+    /// <summary>The admin's value for a declared setting, clamped to its range, or its default.</summary>
+    protected int Setting(string key)
+    {
+        var s = Settings.FirstOrDefault(x => x.Key == key) ?? throw new ArgumentException($"{Info.Id} declares no setting '{key}'.");
+        return Ctx.SettingOverride(key) is { } v ? Math.Clamp(v, s.Min, s.Max) : s.Default;
+    }
+
     protected RoundContext Ctx { get; private set; } = null!;
 
     /// <summary>Current phase name; the client switches UI on it.</summary>

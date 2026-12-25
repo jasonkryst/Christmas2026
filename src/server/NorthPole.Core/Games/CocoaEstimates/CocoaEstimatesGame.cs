@@ -20,6 +20,14 @@ public sealed class CocoaEstimatesGame : GameModule
     public const int NearPoints = 100;
     public const int BullseyePoints = 250;
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("questions", "Questions", (int)QuestionCount, 2, 8),
+        new("seconds", "Seconds to guess", (int)GuessSeconds, 10, 60, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed record Q(ContentItem Item, double Answer);
     private sealed record Result(Guid PlayerId, double Guess, double Error, int Rank, int Points);
 
@@ -39,7 +47,7 @@ public sealed class CocoaEstimatesGame : GameModule
 
     public override void Start()
     {
-        _questions = Ctx.DrawContent(GameId, QuestionCount)
+        _questions = Ctx.DrawContent(GameId, Setting("questions"))
             .Select(i => double.TryParse(i.Answer, NumberStyles.Float, CultureInfo.InvariantCulture, out var a) ? new Q(i, a) : null)
             .Where(q => q is not null)
             .Select(q => q!)
@@ -53,7 +61,7 @@ public sealed class CocoaEstimatesGame : GameModule
         _guesses.Clear();
         _results = [];
         if (_index >= _questions.Count) { Finish(); return; }
-        SetPhase("guess", GuessSeconds);
+        SetPhase("guess", Setting("seconds"));
         Ctx.Cue("question");
     }
 

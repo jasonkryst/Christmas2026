@@ -21,6 +21,14 @@ public sealed class SleighSortGame : GameModule
     public const int PerfectBonus = 200;
     public const int MaxSpeedBonus = 200;
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("questions", "Questions", (int)QuestionCount, 2, 8),
+        new("seconds", "Seconds to sort", (int)SortSeconds, 15, 90, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed record Q(ContentItem Item, IReadOnlyList<string> Items, IReadOnlyList<string?> Labels, int[] Shuffle);
     private sealed record Lock(int[] Order, DateTimeOffset At);
     private sealed record Result(Guid PlayerId, int Correct, bool Perfect, int Points);
@@ -42,7 +50,7 @@ public sealed class SleighSortGame : GameModule
 
     public override void Start()
     {
-        _questions = Ctx.DrawContent(GameId, QuestionCount)
+        _questions = Ctx.DrawContent(GameId, Setting("questions"))
             .Where(i => i.Alternates.Count is >= 3 and <= 6)
             .Select(i =>
             {
@@ -63,7 +71,7 @@ public sealed class SleighSortGame : GameModule
         _results = [];
         if (_index >= _questions.Count) { Finish(); return; }
         _startedAt = Ctx.Now;
-        SetPhase("sort", SortSeconds);
+        SetPhase("sort", Setting("seconds"));
         Ctx.Cue("question");
     }
 
@@ -98,7 +106,7 @@ public sealed class SleighSortGame : GameModule
     private void Reveal()
     {
         var q = _questions[_index];
-        var window = Math.Max(1, SortSeconds * Ctx.TimeScale);
+        var window = Math.Max(1, Setting("seconds") * Ctx.TimeScale);
         var results = new List<Result>();
         foreach (var (id, l) in _locks)
         {

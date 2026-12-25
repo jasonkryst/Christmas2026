@@ -33,6 +33,8 @@ builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddSingleton(GameCatalog.CreateDefault());
 builder.Services.AddSingleton<ContentCache>();
 builder.Services.AddSingleton<IContentSource>(sp => sp.GetRequiredService<ContentCache>());
+builder.Services.AddSingleton<GameSettingsStore>();
+builder.Services.AddSingleton<IGameSettingsSource>(sp => sp.GetRequiredService<GameSettingsStore>());
 builder.Services.AddSingleton<DbWriteQueue>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DbWriteQueue>());
 builder.Services.AddSingleton<IRoomObserver, GameRecorder>();

@@ -21,6 +21,14 @@ public sealed class GiftAuctionGame : GameModule
     public const double RevealSeconds = 9;
     public const double SavingsSeconds = 8;
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("lots", "Gifts up for auction", (int)LotCount, 3, 8),
+        new("seconds", "Seconds to bid", (int)BidSeconds, 10, 60, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed record Lot(ContentItem Item, int Value);
     private sealed record Bid(int Amount, DateTimeOffset At);
 
@@ -44,7 +52,7 @@ public sealed class GiftAuctionGame : GameModule
     public override void Start()
     {
         foreach (var p in Ctx.Players) { _bucks[p.Id] = StartingBucks; _won[p.Id] = []; }
-        _lots = Ctx.DrawContent(GameId, LotCount)
+        _lots = Ctx.DrawContent(GameId, Setting("lots"))
             .Select(i => int.TryParse(i.Note, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? new Lot(i, Math.Clamp(v, -1000, 2000)) : null)
             .Where(l => l is not null).Select(l => l!).ToList();
         Next();
@@ -56,7 +64,7 @@ public sealed class GiftAuctionGame : GameModule
         _bids.Clear();
         _winner = null;
         if (_index >= _lots.Count) { CashOut(); return; }
-        SetPhase("bid", BidSeconds);
+        SetPhase("bid", Setting("seconds"));
         Ctx.Cue("question");
     }
 

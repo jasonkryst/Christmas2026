@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { ContentAdmin } from './ContentAdmin'
+import { GameRulesAdmin } from './GameRulesAdmin'
 import { GamesAdmin } from './GamesAdmin'
 import { RoomsAdmin, SettingsAdmin, UsersAdmin } from './OtherAdmin'
 
@@ -20,6 +21,7 @@ export default function AdminApp() {
         <Link to="/" className="admin__brand">North Pole Party Night</Link>
         <nav className="admin__nav">
           <NavLink to="/admin/content">Questions</NavLink>
+          <NavLink to="/admin/rules">Game rules</NavLink>
           <NavLink to="/admin/games">Game history</NavLink>
           <NavLink to="/admin/rooms">Live parties</NavLink>
           <NavLink to="/admin/users">Admins</NavLink>
@@ -33,6 +35,7 @@ export default function AdminApp() {
       <main className="admin__main">
         <Routes>
           <Route path="content" element={<ContentAdmin />} />
+          <Route path="rules" element={<GameRulesAdmin />} />
           <Route path="games" element={<GamesAdmin />} />
           <Route path="rooms" element={<RoomsAdmin />} />
           <Route path="users" element={<UsersAdmin me={me} />} />

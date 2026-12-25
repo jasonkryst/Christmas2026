@@ -20,6 +20,7 @@ public static class AdminEndpoints
     public sealed record CreateAdminRequest(string? Username, string? Password);
     public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
     public sealed record HostPinRequest(string? Pin);
+    public sealed record GameSettingsRequest(Dictionary<string, int?>? Values);
 
     public static void MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
@@ -213,6 +214,33 @@ public static class AdminEndpoints
             await pin.SetAsync(req.Pin, ct);
             return Results.Ok(new { hostPinRequired = pin.IsRequired });
         });
+
+        // ---- per-game settings (rounds, timers)
+        admin.MapGet("/game-settings", (RoomManager rooms, GameSettingsStore store) =>
+            Results.Ok(rooms.Catalog.All.Select(g => GameSettingsView(g.Id, rooms, store))));
+        admin.MapPut("/game-settings/{gameId}", async (string gameId, GameSettingsRequest req, RoomManager rooms, GameSettingsStore store, CancellationToken ct) =>
+        {
+            if (await store.SetAsync(gameId, req.Values ?? [], ct) is { } error) return Results.BadRequest(new { error });
+            return Results.Ok(GameSettingsView(gameId, rooms, store));
+        });
+    }
+
+    private static object GameSettingsView(string gameId, RoomManager rooms, GameSettingsStore store)
+    {
+        var info = rooms.Catalog.Info(gameId);
+        var current = store.For(gameId);
+        return new
+        {
+            id = info.Id,
+            name = info.Name,
+            icon = info.Icon,
+            settings = rooms.Catalog.Settings(gameId).Select(s => new
+            {
+                key = s.Key, label = s.Label, unit = s.Unit, min = s.Min, max = s.Max,
+                @default = s.Default,
+                value = current.TryGetValue(s.Key, out var v) ? v : s.Default,
+            }),
+        };
     }
 
     private static async Task<IResult> Login(LoginRequest req, HttpContext http, AppDbContext db, PasswordService passwords, CancellationToken ct)

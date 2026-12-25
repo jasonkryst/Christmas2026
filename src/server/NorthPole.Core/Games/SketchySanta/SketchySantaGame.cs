@@ -31,6 +31,14 @@ public sealed class SketchySantaGame : GameModule
     public static readonly IReadOnlyList<string> Palette =
         ["#1b1b1b", "#d62828", "#2a9d47", "#1d6fd6", "#f4c430", "#8b4513", "#ff8fb1", "#ffffff"];
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("turns", "Artists (at most one per player)", (int)MaxTurns, 1, 10),
+        new("seconds", "Seconds to draw", (int)DrawSeconds, 30, 150, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed class Stroke
     {
         public required int Id { get; init; }
@@ -66,7 +74,7 @@ public sealed class SketchySantaGame : GameModule
 
     public override void Start()
     {
-        _artists = Ctx.Players.OrderBy(_ => Ctx.Random.Next()).Take(Math.Min(MaxTurns, Ctx.Players.Count)).ToList();
+        _artists = Ctx.Players.OrderBy(_ => Ctx.Random.Next()).Take(Math.Min(Setting("turns"), Ctx.Players.Count)).ToList();
         _pool = Ctx.DrawContent(GameId, _artists.Count * 2).ToList();
         NextTurn();
     }
@@ -117,7 +125,7 @@ public sealed class SketchySantaGame : GameModule
     {
         _word = word;
         _drawStart = Ctx.Now;
-        SetPhase("draw", DrawSeconds);
+        SetPhase("draw", Setting("seconds"));
         Ctx.Cue("go");
     }
 
@@ -159,7 +167,7 @@ public sealed class SketchySantaGame : GameModule
         var accepted = _word.Alternates.Prepend(_word.Prompt).ToList();
         if (AnswerMatcher.IsMatch(text, accepted))
         {
-            var window = DrawSeconds * Ctx.TimeScale;
+            var window = Setting("seconds") * Ctx.TimeScale;
             var speed = Math.Clamp(1 - (Ctx.Now - _drawStart).TotalSeconds / window, 0, 1);
             var pts = GuessBase + (int)Math.Round(GuessSpeed * speed / 10) * 10 + (_solvedPoints.Count == 0 ? FirstBonus : 0);
             _solvedPoints[player.Id] = pts;

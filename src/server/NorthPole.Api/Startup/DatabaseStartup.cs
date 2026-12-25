@@ -43,6 +43,7 @@ public static class DatabaseStartup
 
         await app.Services.GetRequiredService<ContentCache>().ReloadAsync();
         await app.Services.GetRequiredService<HostPinService>().InitializeAsync();
+        await app.Services.GetRequiredService<GameSettingsStore>().LoadAsync();
     }
 
     private static async Task BootstrapAdminAsync(AppDbContext db, IServiceProvider sp, ILogger log)

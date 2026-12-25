@@ -22,6 +22,14 @@ public sealed class SnowballShowdownGame : GameModule
     public static readonly int[] RankPoints = [400, 300, 200, 150, 100];
     public const int ParticipationPoints = 50;
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("heats", "Heats", (int)Heats, 1, 5),
+        new("seconds", "Seconds per heat", (int)RollSeconds, 6, 30, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed class Roller
     {
         public int Size;
@@ -71,7 +79,7 @@ public sealed class SnowballShowdownGame : GameModule
         foreach (var r in _rollers.Values) r.LastRefill = _rollStart;
         PlanSuns();
         _sunWasOut = false;
-        SetPhaseExact("roll", RollSeconds);
+        SetPhaseExact("roll", Setting("seconds"));
         Ctx.Cue("go");
     }
 
@@ -81,7 +89,7 @@ public sealed class SnowballShowdownGame : GameModule
         if (_heat == 1) return;
         var count = _heat == 2 ? 1 + Ctx.Random.Next(2) : 2 + Ctx.Random.Next(2);
         var t = 2.0 + Ctx.Random.NextDouble() * 2;
-        for (var i = 0; i < count && t < RollSeconds - 1.5; i++)
+        for (var i = 0; i < count && t < Setting("seconds") - 1.5; i++)
         {
             var len = 1.2 + Ctx.Random.NextDouble() * 1.3;
             _suns.Add(new Sun(_rollStart.AddSeconds(t), _rollStart.AddSeconds(t + len)));
@@ -139,7 +147,7 @@ public sealed class SnowballShowdownGame : GameModule
             case "countdown": BeginRoll(); break;
             case "roll": ScoreHeat(); break;
             default:
-                if (_heat >= Heats) Finish();
+                if (_heat >= Setting("heats")) Finish();
                 else BeginCountdown();
                 break;
         }
@@ -168,7 +176,7 @@ public sealed class SnowballShowdownGame : GameModule
     public override object HostView() => new
     {
         heat = _heat,
-        heats = Heats,
+        heats = Setting("heats"),
         sunOut = SunIsOut,
         lanes = Ctx.Players.Select(p => new
         {
@@ -186,7 +194,7 @@ public sealed class SnowballShowdownGame : GameModule
         return new
         {
             heat = _heat,
-            heats = Heats,
+            heats = Setting("heats"),
             sunOut = SunIsOut,
             size = r?.Size ?? 0,
             melted = r?.Melted ?? 0,

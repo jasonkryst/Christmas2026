@@ -23,6 +23,15 @@ public sealed class FibbingElvesGame : GameModule
     public const int FoolPoints = 250;
     public const int MinOptions = 4;
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("facts", "Facts", (int)FactCount, 1, 6),
+        new("write", "Seconds to write a fib", (int)WriteSeconds, 20, 120, "s"),
+        new("pick", "Seconds to pick", (int)PickSeconds, 10, 60, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed class Option
     {
         public required int Id { get; init; }
@@ -50,7 +59,7 @@ public sealed class FibbingElvesGame : GameModule
 
     public override void Start()
     {
-        _facts = Ctx.DrawContent(GameId, FactCount).Where(f => f.Answer is not null).ToList();
+        _facts = Ctx.DrawContent(GameId, Setting("facts")).Where(f => f.Answer is not null).ToList();
         Next();
     }
 
@@ -64,7 +73,7 @@ public sealed class FibbingElvesGame : GameModule
         _picks.Clear();
         _options = [];
         if (_index >= _facts.Count) { Finish(); return; }
-        SetPhase("write", WriteSeconds);
+        SetPhase("write", Setting("write"));
         Ctx.Cue("question");
     }
 
@@ -118,7 +127,7 @@ public sealed class FibbingElvesGame : GameModule
     {
         switch (Phase)
         {
-            case "write": BuildOptions(); SetPhase("pick", PickSeconds); Ctx.Cue("whoosh"); break;
+            case "write": BuildOptions(); SetPhase("pick", Setting("pick")); Ctx.Cue("whoosh"); break;
             case "pick": Reveal(); break;
             default: Next(); break;
         }

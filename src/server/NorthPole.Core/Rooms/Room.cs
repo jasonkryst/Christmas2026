@@ -26,6 +26,7 @@ public sealed class Room
     private readonly IContentSource _content;
     private readonly IRoomObserver _observer;
     private readonly Random _random;
+    private readonly IGameSettingsSource _settings;
     private readonly HashSet<Guid> _usedContent = [];
     private readonly List<RoomEvent> _pendingHostEvents = [];
     private readonly Dictionary<Guid, int> _roundPoints = [];
@@ -39,7 +40,7 @@ public sealed class Room
     private long _version;
     private int _joinCounter;
 
-    public Room(string code, GameCatalog catalog, IClock clock, IContentSource content, IRoomObserver? observer = null, Random? random = null)
+    public Room(string code, GameCatalog catalog, IClock clock, IContentSource content, IRoomObserver? observer = null, Random? random = null, IGameSettingsSource? settings = null)
     {
         Code = code;
         HostToken = NewToken();
@@ -48,6 +49,7 @@ public sealed class Room
         _content = content;
         _observer = observer ?? NullRoomObserver.Instance;
         _random = random ?? new Random();
+        _settings = settings ?? DefaultGameSettings.Instance;
         CreatedAt = LastActivity = clock.Now;
         GameId = Guid.NewGuid();
         _playlist = catalog.All.Select(g => g.Id).ToList();
@@ -502,7 +504,8 @@ public sealed class Room
             award: (p, pts, reason) => Award(p, pts, reason),
             hostEvent: (name, payload) => _pendingHostEvents.Add(new RoomEvent(name, payload)),
             markDirty: MarkDirty,
-            drawContent: DrawContent);
+            drawContent: DrawContent,
+            settings: _settings.For(gameId));
         _module.Attach(_ctx);
         _ranksBeforeRound = RankMap();
         Stage = RoomStage.Playing;

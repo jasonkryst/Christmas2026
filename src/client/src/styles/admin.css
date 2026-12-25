@@ -41,3 +41,8 @@
   .admin__table td { border: 0; padding: 0.2rem 0; }
   .admin__actions { text-align: left; }
 }
+
+/* Game rules */
+.rules__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.9rem 1.2rem; }
+.rules__input { display: flex; align-items: center; gap: 0.5rem; }
+.rules__input .input { width: 7rem; }
