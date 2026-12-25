@@ -1,3 +1,4 @@
+import { NewsTicker, tickerVisible } from '../components/NewsTicker'
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { Confetti } from '../components/Confetti'
@@ -54,6 +55,7 @@ export function HostStage({ view, query, onNext, onLeave }: Props) {
         {view.stage === 'roundresults' && <Results view={view} />}
         {view.stage === 'finished' && <Podium view={view} />}
       </main>
+      <NewsTicker view={view} hidden={!tickerVisible(view)} />
       <TvFooter view={view} onLeave={onLeave} />
     </div>
   )

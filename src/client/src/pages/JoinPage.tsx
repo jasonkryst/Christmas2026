@@ -140,6 +140,7 @@ function Playing({ code, profile, onKicked, onLeave, onFailed }: {
   const act = useCallback((action: string, data?: unknown) => send('Act', action, data ?? {}), [send])
   const command = useCallback((cmd: string, data?: unknown) => invoke<string | null>('Command', cmd, data ?? {}), [invoke])
   const react = useCallback((emoji: string) => send('React', emoji), [send])
+  const sendNote = useCallback((to: string | null, text: string, anonymous: boolean) => invoke<string | null>('SendNote', to, text, anonymous), [invoke])
 
   if (fatal) {
     return (
@@ -165,7 +166,7 @@ function Playing({ code, profile, onKicked, onLeave, onFailed }: {
 
   return (
     <>
-      <PlayerController view={view} act={act} command={command} onLeave={onLeave} react={react} />
+      <PlayerController view={view} act={act} command={command} onLeave={onLeave} react={react} sendNote={sendNote} />
       <ConnectionPill status={status} />
     </>
   )

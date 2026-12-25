@@ -38,8 +38,12 @@ interface CommonView {
   phaseEndsAt: number
 }
 
+export interface NewsItem { id: number; kind: string; text: string; avatar: string | null }
+export interface InboxNote { id: number; from: Who | null; text: string; toAll: boolean }
+
 export interface HostView extends CommonView {
   gameId: string
+  news: NewsItem[]
   maxPlayers: number
   players: HostPlayer[]
   ranking: string[]
@@ -49,6 +53,8 @@ export interface HostView extends CommonView {
 }
 
 export interface PlayerView extends CommonView {
+  inbox: InboxNote[] | null
+  noteCooldownUntil: number
   you: Who & { score: number; rank: number; roundPoints: number; isHeadElf: boolean }
   headElfName: string | null
   playerCount: number
