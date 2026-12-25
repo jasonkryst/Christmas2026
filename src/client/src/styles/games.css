@@ -245,3 +245,23 @@
 
 .chimney .roof { width: min(60em, 100%); }
 .chimney .estimates { grid-template-columns: repeat(auto-fit, minmax(20em, 1fr)); width: min(64em, 100%); font-size: 0.85em; gap: 0.3em 0.8em; }
+
+/* ---------- Odd Elf Out ---------- */
+.odd-clues { list-style: none; margin: 0.4em 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 0.7em; width: min(78em, 100%); }
+.odd-clue {
+  position: relative; display: grid; justify-items: center; gap: 0.2em; padding: 0.8em 0.8em 0.9em; border-radius: var(--radius-m);
+  background: rgb(0 0 0 / 0.25); border: 0.2em solid transparent; animation: rise 0.45s backwards; transition: transform 0.4s, border-color 0.4s;
+}
+.odd-clue__name { font-weight: 700; font-size: 1.05em; }
+.odd-clue__word { font-family: var(--font-display); font-weight: 800; font-size: 1.9em; color: var(--kraft); line-height: 1.1; overflow-wrap: anywhere; text-align: center; }
+.odd-clue__votes { font-size: 1.1em; letter-spacing: 0.05em; min-height: 1.3em; }
+.odd-clue--odd { border-color: var(--gilt); background: rgb(242 181 58 / 0.18); transform: scale(1.06); }
+.odd-clue__badge { position: absolute; top: -0.8em; right: -0.4em; padding: 0.15em 0.6em; border-radius: 999px; background: var(--cranberry); color: var(--frost); font-weight: 800; font-size: 0.9em; transform: rotate(6deg); animation: pop-in 0.4s 0.4s backwards; }
+.odd-words strong { color: var(--pine); }
+.odd-words .odd-words__odd { color: var(--cranberry); }
+.odd-verdict { font-family: var(--font-display); font-weight: 800; font-size: 2em; margin: 0.3em 0 0; animation: pop-in 0.4s 0.6s backwards; }
+.prompt-tag small { font-size: 0.6em; opacity: 0.75; }
+/* phone */
+.odd-secret { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 2.6rem; line-height: 1.1; color: var(--gilt); }
+.odd-suspect__clue { font-style: normal; color: var(--kraft); font-weight: 800; overflow-wrap: anywhere; }
+.center { text-align: center; }

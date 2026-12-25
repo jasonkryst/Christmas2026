@@ -264,6 +264,10 @@ public static class AdminEndpoints
                 if (entry.Alternates.Count is < 3 or > 6) error = "Sorting puzzles need 3 to 6 items, listed in the correct order.";
                 else if (entry.Answer is not null && entry.Answer.Split('|').Length != entry.Alternates.Count) error = "Labels must have one value per item, separated by |.";
                 break;
+            case "odd-elf-out":
+                if (entry.Answer is null) error = "Odd Elf Out needs a second, similar word.";
+                else if (string.Equals(entry.Answer, entry.Prompt, StringComparison.OrdinalIgnoreCase)) error = "The two words must be different.";
+                break;
             case "cocoa-estimates":
                 if (!double.TryParse(entry.Answer, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
                     error = "Estimates need a numeric answer (e.g. 364 or 12.5).";

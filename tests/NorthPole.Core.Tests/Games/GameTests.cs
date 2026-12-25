@@ -415,3 +415,40 @@ public class SecretSantaTests
         Assert.NotEqual("guess", h.Phase); // a single answer has nobody to guess between
     }
 }
+
+public class OddElfOutTests
+{
+    private static Harness Setup() =>
+        new Harness(new ListContent(Enumerable.Range(0, 3).Select(i =>
+            new ContentItem(Guid.NewGuid(), NorthPole.Core.Games.OddElfOut.OddElfOutGame.GameId, "Reindeer", "Moose", [], null, [])).ToArray()))
+        .WithPlayers("Ann", "Ben", "Cy", "Di").StartGame(NorthPole.Core.Games.OddElfOut.OddElfOutGame.GameId);
+
+    [Fact]
+    public void OddElfOut_OneOddWord_CluesCantGiveItAway_VotesScore()
+    {
+        var h = Setup();
+        var words = h.Players.ToDictionary(p => p, p => h.PlayerRound(p).GetProperty("word").GetString());
+        var groups = words.GroupBy(kv => kv.Value).OrderBy(g => g.Count()).ToList();
+        Assert.Equal(2, groups.Count);
+        var odd = groups[0].Single().Key;              // the one player with the different word
+        var normals = h.Players.Where(p => p != odd).ToList();
+
+        h.Act(normals[0], "clue", new { text = words[normals[0]] });      // saying your own word is refused
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, h.PlayerRound(normals[0]).GetProperty("myClue").ValueKind);
+        foreach (var p in h.Players) h.Act(p, "clue", new { text = "antlers forest" }); // only the first word counts
+        Assert.Equal("vote", h.Phase);
+        Assert.Equal("antlers", h.PlayerRound(odd).GetProperty("myClue").GetString());
+
+        // Two normals spot the odd elf, one is fooled, the odd elf blames someone.
+        h.Act(normals[0], "vote", new { playerId = odd.Id });
+        h.Act(normals[1], "vote", new { playerId = odd.Id });
+        h.Act(normals[2], "vote", new { playerId = normals[0].Id });
+        h.Act(odd, "vote", new { playerId = odd.Id });                     // can't vote for yourself
+        h.Act(odd, "vote", new { playerId = normals[0].Id });
+        Assert.Equal("reveal", h.Phase);
+        Assert.Equal(250, normals[0].Score);
+        Assert.Equal(250, normals[1].Score);
+        Assert.Equal(0, normals[2].Score);
+        Assert.Equal(100 + 300, odd.Score);                                 // dodged one vote, and a 2–2 tie means they escaped
+    }
+}

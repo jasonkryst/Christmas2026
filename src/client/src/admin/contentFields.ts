@@ -44,6 +44,10 @@ export const CONTENT_FIELDS: Record<string, ContentSpec> = {
   'secret-santa': {
     prompt: { label: 'Personal question', help: 'Something everyone can answer about themselves, e.g. "Best present you ever got?"' },
   },
+  'odd-elf-out': {
+    prompt: { label: 'Word A', help: 'e.g. "Reindeer". Either word may be the odd one.' },
+    answer: { label: 'Word B (similar but different)', help: 'e.g. "Moose". Close enough that clues could fit both.' },
+  },
   'sketchy-santa': {
     prompt: { label: 'Thing to draw' },
     alternates: { label: 'Other accepted guesses', help: 'One per line, e.g. "Sled" for Sleigh.' },
