@@ -11,7 +11,7 @@ namespace NorthPole.Core.Rooms;
 /// One party. Holds players and runs the playlist of mini-games. All public members
 /// are thread-safe (single lock); the ticker drives time and collects snapshots.
 /// </summary>
-public sealed class Room
+public sealed partial class Room
 {
     public const int MaxPlayers = 10;
     public const int MaxNameLength = 16;
@@ -192,7 +192,7 @@ public sealed class Room
 
     // ---------------------------------------------------------------- flow
 
-    public string? Configure(Guid byPlayer, IReadOnlyList<string>? playlist, Pace? pace, bool? doubleFinale = null)
+    public string? Configure(Guid byPlayer, IReadOnlyList<string>? playlist, Pace? pace, bool? doubleFinale = null, bool? surprises = null)
     {
         lock (_sync)
         {
@@ -206,6 +206,7 @@ public sealed class Room
             }
             if (pace is not null) Pace = pace.Value;
             if (doubleFinale is not null) DoubleFinale = doubleFinale.Value;
+            if (surprises is not null) Surprises = surprises.Value;
             MarkDirty();
             Changed();
             return null;
@@ -293,6 +294,7 @@ public sealed class Room
         _roundPoints.Clear();
         foreach (var p in _players) p.Score = 0;
         _tally.Clear();
+        ResetSurprises();
         _awards = [];
         MarkDirty();
         Changed();
@@ -380,6 +382,7 @@ public sealed class Room
     {
         _news.Add(new NewsItem(++_newsSeq, kind, text, avatar));
         if (_news.Count > NewsKept) _news.RemoveAt(0);
+        PingOnNews(kind, text, avatar);
         MarkDirty();
     }
 
@@ -511,6 +514,7 @@ public sealed class Room
         _module = null;
         _roundPoints.Clear();
         if (IsFinaleRound) AddNews("double", "🔥 FINAL GAME: every point counts DOUBLE! Anything can happen…", null);
+        SurprisesAtIntro();
         Cue("intro");
         MarkDirty();
         Changed();
@@ -554,7 +558,10 @@ public sealed class Room
         if (_module is not null) _observer.RoundEnded(this, _roundIndex, _module.Info.Id);
         Stage = RoomStage.RoundResults;
         _stageEndsAt = _clock.Now + ResultsDuration;
+        BatchWhispers();
         RoundHeadlines();
+        SurprisesAfterRound(_ranksBeforeRound);
+        FlushWhispers();
         Cue("results");
         MarkDirty();
         Changed();
@@ -567,8 +574,11 @@ public sealed class Room
         _module = null;
         Cue("finale");
         _awards = ComputeAwards();
+        _mission = null;
+        BatchWhispers();
         foreach (var a in _awards) AddNews("award", $"{a.Icon} {a.Title}: {a.Player.Name}! {a.Why}", a.Player.Avatar);
         if (Ranking().FirstOrDefault() is { Score: > 0 } champ) AddNews("win", $"🏆 BREAKING: {champ.Name} wins Christmas with {champ.Score:N0} points!", champ.Avatar);
+        FlushWhispers();
         _observer.GameEnded(this, Ranking());
         MarkDirty();
         Changed();
@@ -678,6 +688,7 @@ public sealed class Room
             round = Stage == RoomStage.Playing ? _module?.HostView() : null,
             news = _news.Select(n => new { id = n.Id, kind = n.Kind, text = n.Text, avatar = n.Avatar }),
             awards = AwardsView(),
+            surprises = SurprisesHostView(),
         };
     }
 
@@ -713,6 +724,7 @@ public sealed class Room
             inbox = _inbox.TryGetValue(p.Id, out var inbox) ? inbox.Select(n => new { id = n.Id, from = n.From, text = n.Text, toAll = n.ToAll }) : null,
             awards = AwardsView(),
             noteCooldownUntil = _lastNote.TryGetValue(p.Id, out var ln) ? (ln + NoteCooldown).ToUnixTimeMilliseconds() : 0,
+            surprises = SurprisesPlayerView(p, isHeadElf),
         };
     }
 
@@ -737,6 +749,7 @@ public sealed class Room
                 Stage = midRound ? RoomStage.RoundIntro : Stage,
                 Pace = Pace,
                 DoubleFinale = DoubleFinale,
+                Surprises = Surprises,
                 Playlist = _playlist.ToList(),
                 RoundIndex = _roundIndex,
                 JoinCounter = _joinCounter,
@@ -761,6 +774,7 @@ public sealed class Room
             room.CreatedAt = state.CreatedAt;
             room.Pace = state.Pace;
             room.DoubleFinale = state.DoubleFinale;
+            room.Surprises = state.Surprises;
             var playlist = state.Playlist.Where(catalog.Contains).ToList();
             room._playlist = playlist.Count > 0 ? playlist : catalog.All.Select(g => g.Id).ToList();
             room._joinCounter = state.JoinCounter;

@@ -81,6 +81,11 @@ export function HeadElfLobby({ view, run }: { view: PlayerView; run: (cmd: strin
         🔥 Last game scores double points
       </label>
 
+      <label className={`pace__opt finale-opt${view.surprises?.on ? ' pace__opt--on' : ''}`}>
+        <input type="checkbox" checked={view.surprises?.on ?? true} onChange={(e) => void run('configure', { surprises: e.target.checked })} />
+        🎲 Surprises: mystery gifts, side bets &amp; secret missions
+      </label>
+
       <button
         className="key key--gilt key--block"
         disabled={busy}

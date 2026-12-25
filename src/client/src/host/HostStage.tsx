@@ -164,6 +164,9 @@ function Results({ view }: { view: HostView }) {
       <h1 className="results__title">After {view.game?.name}</h1>
       <Scoreboard players={ranked} />
       <p className="results__next">{next ? <>Up next: <strong>{next.icon} {next.name}</strong></> : 'Next: crowning the champion! 👑'}</p>
+      {view.surprises?.betsOpen && (
+        <p className="results__bets">🎯 Side bets are open on your phones: who wins {next?.name}? <strong>{view.surprises.betCount}</strong> {view.surprises.betCount === 1 ? 'bet' : 'bets'} in</p>
+      )}
     </section>
   )
 }
