@@ -52,8 +52,8 @@ function Host({ view, round }: HostGameProps) {
 function Player({ view, round, act }: PlayerGameProps) {
   if (round?.size == null) return null
   const phase = view.phase
-  if (phase === 'look') return <Waiting icon="👀" title="Watch the TV!"><p className="muted">Remember everything on the shelf ({round.size} things{round.shuffled ? ', and the elves will rearrange it' : ''}).</p></Waiting>
-  if (phase === 'dark') return <Waiting icon="🌙" title="Lights out…"><p className="muted">Something is disappearing!</p></Waiting>
+  if (phase === 'look') return <Waiting icon="👀" title="Watch the TV!" bulletin={false}><p className="muted">Remember everything on the shelf ({round.size} things{round.shuffled ? ', and the elves will rearrange it' : ''}).</p></Waiting>
+  if (phase === 'dark') return <Waiting icon="🌙" title="Lights out…" bulletin={false}><p className="muted">Something is disappearing!</p></Waiting>
   if (!round.choices) return null
   if (phase === 'reveal') {
     const right = round.myChoice === round.correct

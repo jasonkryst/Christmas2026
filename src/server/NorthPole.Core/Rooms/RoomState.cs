@@ -14,6 +14,8 @@ public sealed record RoomState
     public required RoomStage Stage { get; init; }
     public required Pace Pace { get; init; }
     public required bool DoubleFinale { get; init; }
+    /// <summary>Mystery gifts, side bets and secret missions. Older saves lack it: default on.</summary>
+    public bool Surprises { get; init; } = true;
     public required List<string> Playlist { get; init; }
     public required int RoundIndex { get; init; }
     public required int JoinCounter { get; init; }

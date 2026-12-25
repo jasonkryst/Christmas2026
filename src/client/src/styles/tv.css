@@ -157,6 +157,8 @@
 .results__title { font-size: 3em; }
 .results__next { font-size: 1.4em; color: var(--kraft); }
 .results__next strong { color: var(--gilt); }
+.results__bets { margin: 0; font-size: 1.15em; color: var(--frost); padding: 0.3em 0.9em; border-radius: 999px; background: rgb(0 0 0 / 0.25); }
+.results__bets strong { color: var(--gilt); }
 .board { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45em; width: min(56em, 100%); }
 .board__row {
   display: grid;

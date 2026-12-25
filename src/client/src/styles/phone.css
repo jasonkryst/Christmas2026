@@ -126,3 +126,26 @@
 @keyframes rotate-to-portrait { 0%, 25% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0deg); } }
 @keyframes rotate-to-landscape { 0%, 25% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
 @media (prefers-reduced-motion: reduce) { .rotate__phone { animation: none; } }
+
+/* ------------------------------------------------------------ bulletins, bets, missions */
+.bulletin { display: grid; gap: 0.35rem; margin-top: 0.4rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-m); background: var(--kraft); color: var(--pine-deep); text-align: left; }
+.bulletin__tab { justify-self: start; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--cranberry); color: var(--frost); font-family: var(--font-display); font-weight: 800; font-size: 0.8rem; letter-spacing: 0.05em; }
+.bulletin__tab--live { background: #b3121f; }
+.bulletin__text { margin: 0; font-size: 0.95rem; line-height: 1.35; animation: rise 0.4s backwards; }
+.bulletin__text strong { color: var(--cranberry-deep); }
+.bulletin__from { opacity: 0.7; font-weight: 600; }
+.betcard { display: grid; gap: 0.6rem; width: 100%; padding: 0.9rem; border-radius: var(--radius-m); background: rgb(0 0 0 / 0.25); text-align: center; }
+.betcard h2 { margin: 0; font-size: var(--step-1); }
+.betcard__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: 0.5rem; }
+.betcard__pick { display: grid; justify-items: center; gap: 0.25rem; padding: 0.5rem 0.25rem; border: 3px solid transparent; border-radius: var(--radius-m); background: rgb(255 255 255 / 0.08); color: inherit; font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; overflow: hidden; }
+.betcard__pick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.betcard__pick--on { border-color: var(--gilt); background: rgb(242 181 58 / 0.25); }
+.missioncard { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.8rem 0.9rem; border-radius: var(--radius-m); background: #2a1640; border: 2px dashed #b48cff; text-align: left; }
+.missioncard p { margin: 0.25rem 0 0; }
+.missioncard .small { opacity: 0.75; }
+.missioncard__icon { font-size: 2rem; line-height: 1; }
+.missioncard--judge { background: rgb(0 0 0 / 0.3); border-color: var(--gilt); }
+.missioncard--judge .row { margin-top: 0.5rem; }
+.bignum--small { font-size: 3.4rem; }
+.betcard__grid { grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: 0.4rem; }
+.betcard__pick { padding: 0.35rem 0.2rem; }

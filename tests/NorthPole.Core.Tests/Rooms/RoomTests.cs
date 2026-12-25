@@ -232,3 +232,106 @@ public class PartyAwardsTests
         Assert.Equal("Ann", calc.GetProperty("player").GetProperty("name").GetString());
     }
 }
+
+public class SurprisesTests
+{
+    private const string Cocoa = NorthPole.Core.Games.CocoaEstimates.CocoaEstimatesGame.GameId;
+
+    private static Harness Party(params string[] names)
+    {
+        var content = new ListContent(Enumerable.Range(0, 20).Select(i =>
+            new NorthPole.Core.Content.ContentItem(Guid.NewGuid(), Cocoa, $"Q{i}", "100", [], null, [])).ToArray());
+        var h = new Harness(content).WithPlayers(names);
+        h.Room.GiftChance = 0;
+        h.Room.MissionChance = 0;
+        Assert.Null(h.Room.Configure(h.Players[0].Id, [Cocoa, Cocoa, Cocoa], null, doubleFinale: false));
+        return h;
+    }
+
+    private static System.Text.Json.JsonElement View(Harness h, NorthPole.Core.Players.Player p) =>
+        System.Text.Json.JsonSerializer.SerializeToElement(h.Room.PlayerView(p.Id), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+
+    /// <summary>Plays the current Cocoa round with the given guesses until results show.</summary>
+    private static void PlayRound(Harness h, Dictionary<string, int> guesses)
+    {
+        for (var i = 0; i < 60 && h.Room.Stage != RoomStage.Playing; i++) h.Room.Advance(h.Players[0].Id);
+        for (var q = 0; q < 50 && h.Room.Stage == RoomStage.Playing; q++)
+        {
+            foreach (var (name, value) in guesses) h.Act(h.P(name), "guess", new { value });
+            h.Wait(1);
+            h.Room.Advance(h.Players[0].Id);
+        }
+        Assert.Equal(RoomStage.RoundResults, h.Room.Stage);
+    }
+
+    [Fact]
+    public void SideBet_PaysWhenYourPickWinsTheNextGame()
+    {
+        var h = Party("Ann", "Ben", "Cat");
+        Assert.Null(h.Room.StartGame(h.P("Ann").Id));
+        Assert.NotNull(h.Room.PlaceBet(h.P("Ben").Id, h.P("Ann").Id)); // not open during the intro
+        PlayRound(h, new() { ["Ann"] = 500, ["Ben"] = 500, ["Cat"] = 500 });
+        Assert.NotEqual(System.Text.Json.JsonValueKind.Null, View(h, h.P("Ben")).GetProperty("surprises").GetProperty("bet").ValueKind);
+        Assert.Null(h.Room.PlaceBet(h.P("Ben").Id, h.P("Ann").Id));
+        Assert.Null(h.Room.PlaceBet(h.P("Cat").Id, h.P("Ben").Id));
+        var ben = h.P("Ben").Score; var cat = h.P("Cat").Score;
+        PlayRound(h, new() { ["Ann"] = 100, ["Ben"] = 900, ["Cat"] = 900 }); // Ann wins game 2
+        Assert.Contains(h.Observer.Awards, a => a.Player == "Ben" && a.Reason == "side-bet" && a.Points == Room.BetPoints);
+        Assert.DoesNotContain(h.Observer.Awards, a => a.Player == "Cat" && a.Reason == "side-bet");
+        Assert.Contains(View(h, h.P("Ben")).GetProperty("inbox").EnumerateArray(), n => n.GetProperty("text").GetString()!.Contains("paid off"));
+    }
+
+    [Fact]
+    public void MysteryGift_GoesToTheBottomHalf()
+    {
+        var h = Party("Ann", "Ben", "Cat", "Dee");
+        h.Room.GiftChance = 1;
+        Assert.Null(h.Room.StartGame(h.P("Ann").Id));
+        PlayRound(h, new() { ["Ann"] = 100, ["Ben"] = 100, ["Cat"] = 9000, ["Dee"] = 9000 });
+        var gift = Assert.Single(h.Observer.Awards, a => a.Reason == "mystery-gift");
+        Assert.Contains(gift.Player, new[] { "Cat", "Dee" });
+        Assert.InRange(gift.Points, 100, 300);
+    }
+
+    [Fact]
+    public void Surprises_Off_MeansNoGiftsBetsOrMissions()
+    {
+        var h = Party("Ann", "Ben", "Cat");
+        h.Room.GiftChance = 1; h.Room.MissionChance = 1;
+        Assert.Null(h.Room.Configure(h.P("Ann").Id, null, null, surprises: false));
+        Assert.Null(h.Room.StartGame(h.P("Ann").Id));
+        PlayRound(h, new() { ["Ann"] = 100, ["Ben"] = 500, ["Cat"] = 900 });
+        Assert.NotNull(h.Room.PlaceBet(h.P("Ben").Id, h.P("Ann").Id));
+        Assert.DoesNotContain(h.Observer.Awards, a => a.Reason is "mystery-gift" or "side-bet");
+        Assert.All(h.Players, p => Assert.Equal(System.Text.Json.JsonValueKind.Null, View(h, p).GetProperty("surprises").GetProperty("mission").ValueKind));
+    }
+
+    [Fact]
+    public void Mission_OnlyTheHeadElfJudges_AndSuccessPays()
+    {
+        var h = Party("Ann", "Ben", "Cat");
+        h.Room.MissionChance = 1;
+        Assert.Null(h.Room.StartGame(h.P("Ann").Id)); // intro of game 1 hands out a mission
+        var agent = h.Players.Single(p => View(h, p).GetProperty("surprises").GetProperty("mission").ValueKind == System.Text.Json.JsonValueKind.String);
+        Assert.NotEqual("Ann", agent.Name); // never the Head Elf, who judges
+        Assert.Equal(agent.Name, View(h, h.P("Ann")).GetProperty("surprises").GetProperty("judge").GetProperty("name").GetString());
+        Assert.NotNull(h.Room.JudgeMission(agent.Id, true));
+        var before = agent.Score;
+        Assert.Null(h.Room.JudgeMission(h.P("Ann").Id, true));
+        Assert.Equal(before + Room.MissionPoints, agent.Score);
+        Assert.NotNull(h.Room.JudgeMission(h.P("Ann").Id, true)); // already judged
+    }
+
+    [Fact]
+    public void RoundEnd_SendsEachPlayerOneWhisper()
+    {
+        var h = Party("Ann", "Ben", "Cat");
+        Assert.Null(h.Room.StartGame(h.P("Ann").Id));
+        PlayRound(h, new() { ["Ann"] = 100, ["Ben"] = 500, ["Cat"] = 900 });
+        foreach (var p in h.Players)
+        {
+            var notes = View(h, p).GetProperty("inbox").EnumerateArray().Where(n => n.GetProperty("from").GetProperty("name").GetString() == "North Pole News").ToList();
+            Assert.Single(notes);
+        }
+    }
+}

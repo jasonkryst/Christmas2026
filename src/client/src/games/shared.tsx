@@ -1,3 +1,4 @@
+import { Bulletin } from '../components/Bulletin'
 import type { ReactNode } from 'react'
 import { Avatar } from '../components/Avatar'
 import type { Who } from '../lib/types'
@@ -13,12 +14,14 @@ export function Faces({ people, size = 40 }: { people: Who[] | null | undefined;
   return <span className="faces">{people.map((p) => <Avatar key={p.id} id={p.avatar} size={size} title={p.name} />)}</span>
 }
 
-export function Waiting({ icon = '⏳', title, children }: { icon?: string; title: string; children?: ReactNode }) {
+/** A "hold on" card. Shows a rotating news bulletin unless the player should be watching the TV instead. */
+export function Waiting({ icon = '⏳', title, children, bulletin = true }: { icon?: string; title: string; children?: ReactNode; bulletin?: boolean }) {
   return (
     <div className="waiting-card">
       <span className="big" aria-hidden="true">{icon}</span>
       <h2>{title}</h2>
       {children}
+      {bulletin && <Bulletin />}
     </div>
   )
 }

@@ -95,7 +95,8 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, Nort
                 Pace? pace = null;
                 if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("pace", out var pc) && Enum.TryParse<Pace>(pc.GetString(), true, out var p)) pace = p;
                 bool? doubleFinale = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("doubleFinale", out var df) && df.ValueKind is JsonValueKind.True or JsonValueKind.False ? df.GetBoolean() : null;
-                return room.Configure(id, playlist, pace, doubleFinale);
+                bool? surprises = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("surprises", out var sp) && sp.ValueKind is JsonValueKind.True or JsonValueKind.False ? sp.GetBoolean() : null;
+                return room.Configure(id, playlist, pace, doubleFinale, surprises);
             case "start": return room.StartGame(id);
             case "advance": return room.Advance(id);
             case "end": return room.EndGame(id);
@@ -103,6 +104,12 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, Nort
             case "kick":
                 var target = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("playerId", out var t) && Guid.TryParse(t.GetString(), out var g) ? g : Guid.Empty;
                 return room.Kick(id, target) ? null : "Can't remove that player right now.";
+            case "bet":
+                var pick = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("playerId", out var bp) && Guid.TryParse(bp.GetString(), out var bg) ? bg : Guid.Empty;
+                return room.PlaceBet(id, pick);
+            case "mission":
+                var done = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("done", out var md) && md.ValueKind == JsonValueKind.True;
+                return room.JudgeMission(id, done);
             case "rename":
                 var name = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("name", out var n) ? n.GetString() : null;
                 var avatar = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("avatar", out var a) ? a.GetString() : null;

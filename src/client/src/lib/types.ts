@@ -49,6 +49,7 @@ export interface InboxNote { id: number; from: Who | null; text: string; toAll: 
 
 export interface HostView extends CommonView {
   gameId: string
+  surprises?: { on: boolean; betsOpen: boolean; betCount: number }
   news: NewsItem[]
   maxPlayers: number
   players: HostPlayer[]
@@ -58,7 +59,18 @@ export interface HostView extends CommonView {
   round: any
 }
 
+export interface PlayerSurprises {
+  on: boolean
+  /** Open on the scores screen between games. */
+  bet: { nextGame: string | null; nextIcon: string | null; pick: string | null } | null
+  /** Your secret mission, if you have one. */
+  mission: string | null
+  /** Head Elf only: the mission to judge. */
+  judge: { name: string; avatar: string; text: string } | null
+}
+
 export interface PlayerView extends CommonView {
+  surprises?: PlayerSurprises
   inbox: InboxNote[] | null
   noteCooldownUntil: number
   you: Who & { score: number; rank: number; roundPoints: number; isHeadElf: boolean }

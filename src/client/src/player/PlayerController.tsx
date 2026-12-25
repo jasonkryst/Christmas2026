@@ -8,6 +8,8 @@ import { ReactionTray } from '../components/Reactions'
 import { HolidayNotes } from '../components/HolidayNotes'
 import { MyRecord } from '../components/MyRecord'
 import { RotateHint } from '../components/RotateHint'
+import { Bulletin } from '../components/Bulletin'
+import { BetPicker, JudgeCard, MissionCard } from './Surprises'
 
 interface Props {
   view: PlayerView
@@ -47,6 +49,8 @@ export function PlayerController({ view, act, command, onLeave, react, sendNote 
 
       <main className="phone__main">
         {error && <p className="error" role="alert">{error}</p>}
+        {view.stage !== 'lobby' && view.stage !== 'playing' && <MissionCard view={view} />}
+        {view.stage !== 'lobby' && view.stage !== 'playing' && <JudgeCard view={view} run={run} />}
         {view.stage === 'lobby' && (view.you.isHeadElf
           ? <HeadElfLobby view={view} run={run} />
           : <WaitingLobby view={view} onLeave={onLeave} />)}
@@ -54,7 +58,7 @@ export function PlayerController({ view, act, command, onLeave, react, sendNote 
         {view.stage === 'playing' && (view.spectating
           ? <Spectating />
           : ui && <ui.Player view={view} round={view.round} act={act} />)}
-        {view.stage === 'roundresults' && <RoundDone view={view} />}
+        {view.stage === 'roundresults' && <RoundDone view={view} run={run} />}
         {view.stage === 'finished' && <Finished view={view} />}
       </main>
 
@@ -85,6 +89,7 @@ function WaitingLobby({ view, onLeave }: { view: PlayerView; onLeave: () => void
         {view.players.map((p) => <li key={p.id}><Avatar id={p.avatar} size={28} off={!p.connected} /> {p.name}</li>)}
       </ul>
       <MyRecord />
+      <Bulletin />
       <button className="key key--ghost key--small" onClick={onLeave}>Leave party</button>
     </section>
   )
@@ -98,6 +103,7 @@ function IntroCard({ game, view }: { game: GameInfo; view: PlayerView }) {
       <div className="phone__bigicon" aria-hidden="true">{game.icon}</div>
       <h1>{game.name}</h1>
       <ol className="steps">{game.howTo.map((s) => <li key={s}>{s}</li>)}</ol>
+      <Bulletin />
     </section>
   )
 }
@@ -108,17 +114,18 @@ function Spectating() {
       <div className="phone__bigicon" aria-hidden="true">🍿</div>
       <h1>Grab some cocoa</h1>
       <p className="muted">You joined mid-game. Watch the TV — you're in from the next game!</p>
+      <Bulletin />
     </section>
   )
 }
 
-function RoundDone({ view }: { view: PlayerView }) {
+function RoundDone({ view, run }: { view: PlayerView; run: (cmd: string, data?: unknown) => Promise<void> }) {
   return (
     <section className="stack center">
       <p className="muted">After {view.game?.name}</p>
-      <div className="bignum">#{view.you.rank}</div>
+      <div className={`bignum${view.surprises?.bet ? ' bignum--small' : ''}`}>#{view.you.rank}</div>
       <p className="phone__score">{view.you.score.toLocaleString()} points{view.you.roundPoints > 0 ? ` (+${view.you.roundPoints.toLocaleString()} this game)` : ''}</p>
-      <p className="muted">Check the TV for the scoreboard!</p>
+      {view.surprises?.bet ? <BetPicker view={view} run={run} /> : <><p className="muted">Check the TV for the scoreboard!</p><Bulletin /></>}
     </section>
   )
 }
