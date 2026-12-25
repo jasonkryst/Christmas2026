@@ -1,4 +1,5 @@
 import type { HubConnection } from '@microsoft/signalr'
+import { track } from '../lib/analytics'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
@@ -96,6 +97,7 @@ function JoinForm({ code, onJoin, onBack }: { code: string; onJoin: (p: { name: 
         saveProfile(name.trim(), avatar)
         buzz(30)
         onJoin({ name: name.trim(), avatar })
+        track('player_joined')
       }}>
         <div className="field">
           <label htmlFor="name">Your name</label>

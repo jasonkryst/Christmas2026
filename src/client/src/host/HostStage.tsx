@@ -1,4 +1,5 @@
 import { NewsTicker, tickerVisible } from '../components/NewsTicker'
+import { track } from '../lib/analytics'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { Confetti } from '../components/Confetti'
@@ -48,6 +49,14 @@ export function HostStage({ view, query, onNext, onLeave }: Props) {
   useEffect(() => {
     setMusicLevel(view.stage === 'playing' ? ui?.music ?? 0.5 : 1)
   }, [view.stage, ui])
+
+  // Analytics (only the TV reports, so each event counts once per party). No names or codes.
+  const players = view.players.length
+  useEffect(() => {
+    if (view.stage === 'roundintro' && view.game) track('game_started', { game_id: view.game.id, round: view.roundIndex + 1, players })
+    if (view.stage === 'finished') track('party_finished', { games: view.roundIndex + 1, players })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per stage change, not per player count
+  }, [view.stage, view.roundIndex])
 
   // Keyboard / TV-remote: Enter or → advances.
   useEffect(() => {

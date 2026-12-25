@@ -17,6 +17,10 @@ public static class PublicEndpoints
 
         api.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
+        // Google Analytics measurement ID (from the GA_MEASUREMENT_ID env var), or null when it's off.
+        api.MapGet("/analytics", (Microsoft.Extensions.Options.IOptions<NorthPole.Api.Startup.AnalyticsOptions> o) =>
+            Results.Ok(new { googleMeasurementId = o.Value.ValidMeasurementId }));
+
         api.MapGet("/config", (RoomManager rooms, HostPinService pin) => Results.Ok(new
         {
             hostPinRequired = pin.IsRequired,

@@ -10,7 +10,7 @@ You only need `docker-compose.yml` and a `.env` file. The image comes from GitHu
 mkdir -p ~/northpole && cd ~/northpole
 curl -O https://raw.githubusercontent.com/jasonkryst/Christmas2026/main/docker-compose.yml
 curl -o .env https://raw.githubusercontent.com/jasonkryst/Christmas2026/main/.env.example
-nano .env   # set POSTGRES_PASSWORD, ADMIN_PASSWORD, optionally HOST_PIN and APP_PORT
+nano .env   # set POSTGRES_PASSWORD, ADMIN_PASSWORD, optionally HOST_PIN, APP_PORT and GA_MEASUREMENT_ID
 ```
 
 > The package is private by default if the repository is private. Either make the package public (GitHub → your profile → Packages → christmas2026 → Package settings → Change visibility), or log in on the host first:
@@ -87,3 +87,10 @@ gunzip -c northpole-2026-12-25.sql.gz | docker compose exec -T db psql -U northp
 | "That's not the right host PIN" | An admin can change or remove the PIN in /admin → Settings. |
 | Admin keeps getting logged out after updates | The `keys` volume must persist. Don't `docker compose down -v`. |
 | App container restarts in a loop | `docker compose logs app`. The usual cause is a wrong `POSTGRES_PASSWORD` after the db volume was already created with a different one. |
+
+## Google Analytics (optional)
+
+Set `GA_MEASUREMENT_ID=G-XXXXXXXXXX` in `.env` (from GA4: Admin → Data streams → your web stream), then `docker compose up -d` to recreate the app container. Leave it empty to turn analytics off. With it empty, no Google script loads and the CSP stays self-only.
+
+What gets sent: page views with room codes removed (`/join/ABCD` becomes `/join`), and the events `party_created`, `player_joined`, `game_started` (game id, round, player count) and `party_finished` (games, player count). Names, notes, drawings and anything players type are never sent, and Google Signals and ad personalisation are off. An ID that doesn't look like `G-…` is ignored, and the app logs a warning.
+

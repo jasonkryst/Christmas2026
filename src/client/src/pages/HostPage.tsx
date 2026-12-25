@@ -1,4 +1,5 @@
 import type { HubConnection } from '@microsoft/signalr'
+import { track } from '../lib/analytics'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ReactionLayer } from '../components/Reactions'
 import { ConnectionPill } from '../components/ConnectionPill'
@@ -39,6 +40,7 @@ function HostGate({ message, onCreated }: { message: string | null; onCreated: (
     try {
       const r = await api<{ code: string; hostToken: string }>('/api/rooms', { method: 'POST', json: { pin } })
       onCreated({ code: r.code, hostToken: r.hostToken })
+      track('party_created')
       document.documentElement.requestFullscreen?.().catch(() => {})
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start a party.')
