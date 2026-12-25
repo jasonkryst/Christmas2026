@@ -15,7 +15,8 @@ public sealed class Room
 {
     public const int MaxPlayers = 10;
     public const int MaxNameLength = 16;
-    public const int MaxRounds = 12;
+    /// <summary>Longest playlist accepted. Must stay above the number of games: the default playlist is every game.</summary>
+    public const int MaxRounds = 30;
     public static readonly TimeSpan IntroDuration = TimeSpan.FromSeconds(10);
     public static readonly TimeSpan ResultsDuration = TimeSpan.FromSeconds(16);
 
