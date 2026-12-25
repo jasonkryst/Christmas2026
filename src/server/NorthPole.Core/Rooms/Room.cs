@@ -168,7 +168,7 @@ public sealed class Room
 
     // ---------------------------------------------------------------- flow
 
-    public string? Configure(Guid byPlayer, IReadOnlyList<string>? playlist, Pace? pace)
+    public string? Configure(Guid byPlayer, IReadOnlyList<string>? playlist, Pace? pace, bool? doubleFinale = null)
     {
         lock (_sync)
         {
@@ -181,6 +181,7 @@ public sealed class Room
                 _playlist = valid;
             }
             if (pace is not null) Pace = pace.Value;
+            if (doubleFinale is not null) DoubleFinale = doubleFinale.Value;
             MarkDirty();
             return null;
         }
@@ -430,6 +431,7 @@ public sealed class Room
         _stageEndsAt = _clock.Now + IntroDuration;
         _module = null;
         _roundPoints.Clear();
+        if (IsFinaleRound) AddNews("double", "🔥 FINAL GAME: every point counts DOUBLE! Anything can happen…", null);
         Cue("intro");
         MarkDirty();
     }
@@ -484,8 +486,14 @@ public sealed class Room
         MarkDirty();
     }
 
+    /// <summary>When on, the last game of a multi-game party scores double.</summary>
+    public bool DoubleFinale { get; private set; } = true;
+
+    private bool IsFinaleRound => DoubleFinale && _playlist.Count > 1 && _roundIndex == _playlist.Count - 1;
+
     private void Award(Player p, int points, string reason)
     {
+        if (IsFinaleRound) points *= 2;
         p.Score += points;
         _roundPoints[p.Id] = _roundPoints.GetValueOrDefault(p.Id) + points;
         _observer.PointsAwarded(this, _roundIndex, _module?.Info.Id ?? "", p, points, reason);
@@ -557,6 +565,8 @@ public sealed class Room
             serverNow = _clock.Now.ToUnixTimeMilliseconds(),
             stageEndsAt = _stageEndsAt?.ToUnixTimeMilliseconds() ?? 0,
             pace = Pace.ToString().ToLowerInvariant(),
+            doubleFinale = DoubleFinale,
+            finale = IsFinaleRound,
             maxPlayers = MaxPlayers,
             players = _players.OrderBy(p => p.JoinOrder).Select(p => new
             {
@@ -593,6 +603,8 @@ public sealed class Room
             serverNow = _clock.Now.ToUnixTimeMilliseconds(),
             stageEndsAt = _stageEndsAt?.ToUnixTimeMilliseconds() ?? 0,
             pace = Pace.ToString().ToLowerInvariant(),
+            doubleFinale = DoubleFinale,
+            finale = IsFinaleRound,
             you = new { id = p.Id, name = p.Name, avatar = p.Avatar, score = p.Score, rank, roundPoints = _roundPoints.GetValueOrDefault(p.Id), isHeadElf },
             headElfName = headElf?.Name,
             playerCount = _players.Count,

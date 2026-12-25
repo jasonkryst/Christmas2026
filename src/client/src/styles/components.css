@@ -226,3 +226,15 @@
 @keyframes toast-in { from { transform: translateY(-120%); } }
 
 .notes__to { font-size: 1rem; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+
+/* ---------- Double-points finale ---------- */
+.finale-banner {
+  margin: 0.2em auto; padding: 0.3em 1em; width: fit-content; border-radius: 999px;
+  background: linear-gradient(90deg, var(--cranberry), #e0622a, var(--gilt)); color: var(--frost);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.5em; box-shadow: 0 0.3em 1em rgb(196 43 58 / 0.5);
+  animation: finale-pulse 1.2s ease-in-out infinite;
+}
+.phone .finale-banner { font-size: 1.1rem; }
+@keyframes finale-pulse { 50% { transform: scale(1.06); filter: brightness(1.15); } }
+.finale-chip { margin-left: 0.5em; padding: 0 0.45em; border-radius: 0.4em; background: var(--cranberry); color: var(--frost); font-size: 0.8em; vertical-align: middle; }
+.finale-opt { display: flex; align-items: center; gap: 0.5rem; }

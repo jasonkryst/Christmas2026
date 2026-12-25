@@ -74,7 +74,8 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILog
                     playlist = pl.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToList();
                 Pace? pace = null;
                 if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("pace", out var pc) && Enum.TryParse<Pace>(pc.GetString(), true, out var p)) pace = p;
-                return room.Configure(id, playlist, pace);
+                bool? doubleFinale = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("doubleFinale", out var df) && df.ValueKind is JsonValueKind.True or JsonValueKind.False ? df.GetBoolean() : null;
+                return room.Configure(id, playlist, pace, doubleFinale);
             case "start": return room.StartGame(id);
             case "advance": return room.Advance(id);
             case "end": return room.EndGame(id);

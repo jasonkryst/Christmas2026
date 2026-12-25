@@ -170,3 +170,33 @@ public class NotesAndNewsTests
         Assert.DoesNotContain(news, t => t!.Contains("nice hat")); // private stays private
     }
 }
+
+public class DoubleFinaleTests
+{
+    private static int RunToFinaleAndGuess(bool doubleFinale)
+    {
+        var id = NorthPole.Core.Games.CocoaEstimates.CocoaEstimatesGame.GameId;
+        var content = new ListContent(Enumerable.Range(0, 8).Select(i =>
+            new NorthPole.Core.Content.ContentItem(Guid.NewGuid(), id, $"Q{i}", "100", [], null, [])).ToArray());
+        var h = new Harness(content).WithPlayers("Ann", "Ben");
+        Assert.Null(h.Room.Configure(h.Players[0].Id, [id, id], null, doubleFinale));
+        Assert.Null(h.Room.StartGame(h.Players[0].Id));
+        for (var i = 0; i < 200; i++)
+        {
+            var v = System.Text.Json.JsonSerializer.SerializeToElement(h.Room.HostView(), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+            if (v.GetProperty("roundIndex").GetInt32() == 1 && h.Room.Stage == RoomStage.Playing) break;
+            h.Room.Advance(h.Players[0].Id);
+        }
+        Assert.Equal(RoomStage.Playing, h.Room.Stage);
+        var before = h.P("Ann").Score;
+        h.Act(h.P("Ann"), "guess", new { value = 100 });
+        h.Act(h.P("Ben"), "guess", new { value = 900 });
+        return h.P("Ann").Score - before;
+    }
+
+    [Fact]
+    public void Finale_ScoresDouble_WhenOn() => Assert.Equal(2 * (500 + 100 + 250), RunToFinaleAndGuess(true));
+
+    [Fact]
+    public void Finale_ScoresNormally_WhenOff() => Assert.Equal(500 + 100 + 250, RunToFinaleAndGuess(false));
+}

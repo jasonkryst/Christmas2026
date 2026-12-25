@@ -46,7 +46,7 @@ export function HostStage({ view, query, onNext, onLeave }: Props) {
         {view.stage === 'playing' && ui && (
           <section className="tv__round" aria-live="polite">
             <header className="tv__roundhead">
-              <span className="tv__gamename">{view.game!.icon} {view.game!.name}</span>
+              <span className="tv__gamename">{view.game!.icon} {view.game!.name}{view.finale && <span className="finale-chip">×2</span>}</span>
               {view.phaseEndsAt > 0 && <Timer endsAt={view.phaseEndsAt} size={110} ticks />}
             </header>
             <ui.Host view={view} round={view.round} query={query} />
@@ -112,6 +112,7 @@ function Intro({ view }: { view: HostView }) {
   return (
     <section className="intro">
       <p className="intro__round">Game {view.roundIndex + 1} of {view.playlist.length}</p>
+      {view.finale && <p className="finale-banner">🔥 Final game: DOUBLE POINTS! 🔥</p>}
       <div className="intro__icon" aria-hidden="true">{g.icon}</div>
       <h1 className="intro__name">{g.name}</h1>
       <p className="intro__tagline">{g.tagline}</p>

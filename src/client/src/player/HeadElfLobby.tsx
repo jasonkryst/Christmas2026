@@ -76,6 +76,11 @@ export function HeadElfLobby({ view, run }: { view: PlayerView; run: (cmd: strin
         ))}
       </fieldset>
 
+      <label className={`pace__opt finale-opt${view.doubleFinale ? ' pace__opt--on' : ''}`}>
+        <input type="checkbox" checked={view.doubleFinale} onChange={(e) => void run('configure', { doubleFinale: e.target.checked })} />
+        🔥 Last game scores double points
+      </label>
+
       <button
         className="key key--gilt key--block"
         disabled={busy}

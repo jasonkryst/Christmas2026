@@ -90,6 +90,7 @@ function IntroCard({ game, view }: { game: GameInfo; view: PlayerView }) {
   return (
     <section className="stack center">
       <p className="muted">Game {view.roundIndex + 1} of {view.roundCount}</p>
+      {view.finale && <p className="finale-banner">🔥 Final game: DOUBLE POINTS!</p>}
       <div className="phone__bigicon" aria-hidden="true">{game.icon}</div>
       <h1>{game.name}</h1>
       <ol className="steps">{game.howTo.map((s) => <li key={s}>{s}</li>)}</ol>
