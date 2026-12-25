@@ -12,4 +12,6 @@ public sealed class Player
     public int Score { get; set; }
     public bool Connected { get; set; } = true;
     public DateTimeOffset JoinedAt { get; init; }
+    /// <summary>Optional id remembered by the phone across parties, for long-term stats.</summary>
+    public Guid? ProfileId { get; set; }
 }

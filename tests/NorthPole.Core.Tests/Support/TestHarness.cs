@@ -23,6 +23,11 @@ public sealed class ListContent(params ContentItem[] items) : IContentSource
     public IReadOnlyList<ContentItem> GetItems(string gameType) => items.Where(i => i.GameType == gameType).ToList();
 }
 
+public sealed class FixedSettings(string gameId, Dictionary<string, int> values) : IGameSettingsSource
+{
+    public IReadOnlyDictionary<string, int> For(string id) => id == gameId ? values : new Dictionary<string, int>();
+}
+
 public sealed class RecordingObserver : IRoomObserver
 {
     public List<(string Player, int Points, string Reason)> Awards { get; } = [];
@@ -39,9 +44,9 @@ public sealed class Harness
     public RecordingObserver Observer { get; } = new();
     public List<Player> Players { get; } = [];
 
-    public Harness(IContentSource? content = null, int seed = 42)
+    public Harness(IContentSource? content = null, int seed = 42, IGameSettingsSource? settings = null)
     {
-        Room = new Room("TEST", GameCatalog.CreateDefault(), Clock, content ?? new EmptyContent(), Observer, new Random(seed));
+        Room = new Room("TEST", GameCatalog.CreateDefault(), Clock, content ?? new EmptyContent(), Observer, new Random(seed), settings);
     }
 
     public Harness WithPlayers(params string[] names)

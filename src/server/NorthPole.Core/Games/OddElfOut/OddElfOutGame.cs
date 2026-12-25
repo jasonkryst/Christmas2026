@@ -23,6 +23,15 @@ public sealed class OddElfOutGame : GameModule
     public const int DodgePoints = 100;
     public const int EscapePoints = 300;
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("rounds", "Rounds (0 = automatic: 3 for small parties, else 2)", 0, 0, 6),
+        new("clue", "Seconds for a clue", (int)ClueSeconds, 15, 90, "s"),
+        new("vote", "Seconds to vote", (int)VoteSeconds, 10, 60, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed record Pair(string Common, string Odd);
 
     private List<Pair> _pairs = [];
@@ -43,7 +52,7 @@ public sealed class OddElfOutGame : GameModule
 
     public override void Start()
     {
-        var rounds = Ctx.Players.Count <= 5 ? 3 : 2;
+        var rounds = Setting("rounds") is > 0 and var n ? n : Ctx.Players.Count <= 5 ? 3 : 2;
         _pairs = Ctx.DrawContent(GameId, rounds)
             .Where(i => !string.IsNullOrWhiteSpace(i.Answer))
             .Select(i => Ctx.Random.Next(2) == 0 ? new Pair(i.Prompt, i.Answer!) : new Pair(i.Answer!, i.Prompt)) // either side can be odd
@@ -60,7 +69,7 @@ public sealed class OddElfOutGame : GameModule
         var pool = Ctx.ConnectedPlayers.ToList();
         if (_index >= _pairs.Count || pool.Count < 3) { Finish(); return; }
         _oddId = pool[Ctx.Random.Next(pool.Count)].Id;
-        SetPhase("clue", ClueSeconds);
+        SetPhase("clue", Setting("clue"));
         Ctx.Cue("question");
     }
 
@@ -99,7 +108,7 @@ public sealed class OddElfOutGame : GameModule
         {
             case "clue":
                 if (_clues.Count < 3) { Next(); return; }   // too few clues to make a fair vote
-                SetPhase("vote", VoteSeconds);
+                SetPhase("vote", Setting("vote"));
                 Ctx.Cue("whoosh");
                 break;
             case "vote":

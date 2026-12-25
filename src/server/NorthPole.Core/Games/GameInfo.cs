@@ -10,3 +10,9 @@ public sealed record GameInfo(
     int MinPlayers = 1,
     int ApproxMinutes = 4,
     bool UsesContent = true);
+
+/// <summary>
+/// A number an admin can tune per game (rounds, timers). Timers are in seconds and the
+/// room's Pace still scales them. Min 0 can mean "automatic" where the label says so.
+/// </summary>
+public sealed record GameSetting(string Key, string Label, int Default, int Min, int Max, string Unit = "");

@@ -8,6 +8,7 @@ interface Hof {
   recent: { id: string; roomCode: string; endedAt: string; players: { name: string; avatar: string; score: number; rank: number | null }[] }[]
   best: { name: string; avatar: string; score: number; endedAt: string }[]
   champions: { name: string; wins: number }[]
+  legends?: { name: string; avatar: string; parties: number; wins: number; points: number }[]
 }
 
 export function HallOfFame() {
@@ -30,6 +31,21 @@ export function HallOfFame() {
                 {data.champions.map((c) => <li key={c.name}><span className="grow">{c.name}</span><strong>{c.wins} {c.wins === 1 ? 'win' : 'wins'}</strong></li>)}
               </ol>
             </section>
+            {!!data.legends?.length && (
+              <section className="hof__panel">
+                <h2>Elf legends</h2>
+                <p className="muted hof__note">Same phone, every party.</p>
+                <ol className="hof__list">
+                  {data.legends.map((l) => (
+                    <li key={`${l.name}-${l.avatar}`}>
+                      <Avatar id={l.avatar} size={32} />
+                      <span className="grow">{l.name}<small className="muted"> · {l.parties} {l.parties === 1 ? 'party' : 'parties'}</small></span>
+                      <strong>{l.wins} {l.wins === 1 ? 'win' : 'wins'}</strong>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
             <section className="hof__panel">
               <h2>Highest scores</h2>
               <ol className="hof__list">

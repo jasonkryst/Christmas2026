@@ -150,6 +150,9 @@ namespace NorthPole.Data.Migrations
                     b.Property<Guid>("PlayerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ProfileId")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("Rank")
                         .HasColumnType("integer");
 
@@ -157,6 +160,8 @@ namespace NorthPole.Data.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ProfileId");
 
                     b.HasIndex("GameId", "PlayerId")
                         .IsUnique();
@@ -232,6 +237,24 @@ namespace NorthPole.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("game_rounds", (string)null);
+                });
+
+            modelBuilder.Entity("NorthPole.Data.Entities.RoomSnapshotRecord", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("room_snapshots", (string)null);
                 });
 
             modelBuilder.Entity("NorthPole.Data.Entities.ScoreEventRecord", b =>

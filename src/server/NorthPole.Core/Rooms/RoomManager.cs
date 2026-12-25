@@ -7,7 +7,7 @@ using NorthPole.Core.Games;
 namespace NorthPole.Core.Rooms;
 
 /// <summary>Creates, finds and retires rooms.</summary>
-public sealed class RoomManager(GameCatalog catalog, IClock clock, IContentSource content, IRoomObserver observer)
+public sealed class RoomManager(GameCatalog catalog, IClock clock, IContentSource content, IRoomObserver observer, IGameSettingsSource? settings = null)
 {
     /// <summary>No I or O so codes can't be misread as 1 or 0.</summary>
     public const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -32,10 +32,17 @@ public sealed class RoomManager(GameCatalog catalog, IClock clock, IContentSourc
         {
             var code = NewCode();
             if (Blocked.Contains(code)) continue;
-            var room = new Room(code, catalog, clock, content, observer);
+            var room = new Room(code, catalog, clock, content, observer, settings: settings);
             if (_rooms.TryAdd(code, room)) return room;
         }
         throw new InvalidOperationException("Could not allocate a room code.");
+    }
+
+    /// <summary>Brings back a saved room after a restart. Returns null if the code is already in use.</summary>
+    public Room? Restore(RoomState state)
+    {
+        var room = Room.Restore(state, catalog, clock, content, observer, settings);
+        return _rooms.TryAdd(room.Code, room) ? room : null;
     }
 
     public Room? Find(string? code) =>

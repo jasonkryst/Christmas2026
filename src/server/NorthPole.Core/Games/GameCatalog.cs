@@ -3,13 +3,14 @@ namespace NorthPole.Core.Games;
 /// <summary>Registry of available mini-games. Add a game by adding a factory here (see docs/adding-a-game.md).</summary>
 public sealed class GameCatalog
 {
-    private readonly Dictionary<string, (GameInfo Info, Func<GameModule> Create)> _games = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (GameInfo Info, IReadOnlyList<GameSetting> Settings, Func<GameModule> Create)> _games = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _order = [];
 
     public GameCatalog Register<T>() where T : GameModule, new()
     {
-        var info = new T().Info;
-        _games[info.Id] = (info, () => new T());
+        var proto = new T();
+        var info = proto.Info;
+        _games[info.Id] = (info, proto.Settings, () => new T());
         _order.Add(info.Id);
         return this;
     }
@@ -27,6 +28,9 @@ public sealed class GameCatalog
     public IReadOnlyList<GameInfo> ContentTypes => All.Where(g => g.UsesContent).Append(TickerFacts).ToList();
 
     public GameInfo Info(string id) => _games[id].Info;
+
+    /// <summary>The admin-tunable settings a game declares.</summary>
+    public IReadOnlyList<GameSetting> Settings(string id) => _games[id].Settings;
 
     public GameModule Create(string id) => _games[id].Create();
 

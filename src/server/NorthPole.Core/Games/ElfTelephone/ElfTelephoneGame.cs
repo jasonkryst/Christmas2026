@@ -29,6 +29,14 @@ public sealed class ElfTelephoneGame : GameModule
     public const int PerfectPoints = 150;
     public static readonly string[] Palette = ["#1d1d1d", "#c8102e", "#1f7a3a", "#1e5bb8", "#f2b53a", "#8b4a2b", "#ffffff"];
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("draw", "Seconds to draw", (int)DrawSeconds, 30, 150, "s"),
+        new("guess", "Seconds to guess", (int)GuessSeconds, 10, 60, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed record DrawStroke(string C, int W, int[] P);
 
     private sealed class Entry
@@ -105,7 +113,7 @@ public sealed class ElfTelephoneGame : GameModule
         var draw = IsDrawStep(_step);
         for (var seat = 0; seat < _order.Count; seat++)
             _chains[ChainFor(seat, _step)].Entries.Add(new Entry { Kind = draw ? "drawing" : "guess", By = _order[seat].Id });
-        SetPhase(draw ? "draw" : "guess", draw ? DrawSeconds : GuessSeconds);
+        SetPhase(draw ? "draw" : "guess", draw ? Setting("draw") : Setting("guess"));
         Ctx.Cue(draw ? "go" : "question");
     }
 

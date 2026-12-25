@@ -10,7 +10,7 @@ function Host({ view, round }: HostGameProps) {
     <div className="stagecol">
       <Counter index={round.index} total={round.total} />
       {round.isEmoji && <p className="counter">Name that carol or movie!</p>}
-      <div className={`tag prompt-tag${round.isEmoji ? ' prompt-tag--emoji' : ''}`}>{round.prompt}</div>
+      <div className={`tag prompt-tag${round.isEmoji ? ' prompt-tag--emoji' : ''}`}>{round.isEmoji ? <span className="emoji-puzzle">{round.prompt}</span> : round.prompt}</div>
       <ol className="choices">
         {round.choices.map((c: string, i: number) => {
           const state = !revealing ? '' : i === round.correct ? ' choice--right' : ' choice--wrong'

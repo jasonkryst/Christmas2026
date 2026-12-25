@@ -59,6 +59,8 @@ public sealed class GamePlayerRecord
     public required string Name { get; set; }
     public required string Avatar { get; set; }
     public int Score { get; set; }
+    /// <summary>The phone's long-lived profile id (same person across parties), if it sent one.</summary>
+    public Guid? ProfileId { get; set; }
     /// <summary>Final placing (1 = winner); null until the game ends.</summary>
     public int? Rank { get; set; }
     public DateTimeOffset JoinedAt { get; set; } = DateTimeOffset.UtcNow;
@@ -85,4 +87,12 @@ public sealed class ScoreEventRecord
     public int Points { get; set; }
     public required string Reason { get; set; }
     public DateTimeOffset At { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>A live room's saved state (JSON of NorthPole.Core.Rooms.RoomState), so parties survive restarts.</summary>
+public sealed class RoomSnapshotRecord
+{
+    public required string Code { get; set; }
+    public required string State { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

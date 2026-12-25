@@ -18,6 +18,14 @@ public sealed class ReindeerQuizGame : GameModule
     public const int BasePoints = 500;
     public const int SpeedPoints = 500;
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("questions", "Questions", (int)QuestionCount, 3, 15),
+        new("seconds", "Seconds per question", (int)QuestionSeconds, 8, 40, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private sealed record Question(ContentItem Item, string[] Choices, int Correct);
     private sealed record Answer(int Choice, DateTimeOffset At, int Points);
 
@@ -37,7 +45,7 @@ public sealed class ReindeerQuizGame : GameModule
 
     public override void Start()
     {
-        _questions = Ctx.DrawContent(GameId, QuestionCount)
+        _questions = Ctx.DrawContent(GameId, Setting("questions"))
             .Where(i => i.Answer is not null && i.Alternates.Count >= 1)
             .Select(BuildQuestion)
             .ToList();
@@ -57,7 +65,7 @@ public sealed class ReindeerQuizGame : GameModule
         _answers.Clear();
         if (_index >= _questions.Count) { Finish(); return; }
         _askedAt = Ctx.Now;
-        SetPhase("question", QuestionSeconds);
+        SetPhase("question", Setting("seconds"));
         Ctx.Cue("question");
     }
 
@@ -82,7 +90,7 @@ public sealed class ReindeerQuizGame : GameModule
     private void Reveal()
     {
         var q = _questions[_index];
-        var window = Math.Max(1, (QuestionSeconds * Ctx.TimeScale));
+        var window = Math.Max(1, (Setting("seconds") * Ctx.TimeScale));
         foreach (var p in Ctx.Players)
         {
             if (!_answers.TryGetValue(p.Id, out var a) || a.Choice != q.Correct) continue;

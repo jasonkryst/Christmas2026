@@ -56,5 +56,12 @@ Seven games were built, aiming for variety in *how* you play: speed (Reindeer Qu
 - **The TV scales with the viewport** (em units off a vw/vh-based root), so it works on a 77" 4K TV and on a laptop.
 - **Reduced-motion** users get no snowfall, confetti or swinging.
 
+## Backlog done on Christmas morning (#4, #6, #7, #9)
+- **Game rules (#9).** Each game declares its tunables (`GameModule.Settings`: rounds, timers, with a range). Admin overrides live in one JSON row in `settings` (`game-settings`) and are cached in memory. Values are clamped, Pace still scales timers, and changes apply from the next game started.
+- **Surviving restarts (#4).** Rooms keep a `StateVersion`, bumped on stage, player and settings changes. The ticker saves a `RoomState` JSON to `room_snapshots` when it changes, and on boot recent snapshots are restored. In-round module state is deliberately *not* saved: a round cut off mid-game is restored as that round's intro with pre-round scores, and its partial history rows are deleted. That is simpler and can't double-count. The TV and phones already re-join with their tokens on reconnect.
+- **Player records (#7).** Each phone has a random `np.profileId` and sends it with a separate `SetProfile` hub call, so older pages still join after an update. The id is stored on `game_players.ProfileId`. The phone shows "Your North Pole record" and the Hall of Fame shows Elf legends. There are no accounts and no personal data beyond the name already shown.
+- **TV preview (#6).** The content editor embeds `/tv-preview` in an iframe at real TV size (1080p, 1440p, 4K, 4K at 300% Windows scaling), scaled down, and posts the draft into it. The real `HostStage` renders a sample round, so what you see is what the TV shows.
+- **4K TVs.** The TV font cap was raised. Pixel-sized items (avatars, timer, QR) multiply by `--px`, which comes from the live font size, so 4K at 100% scaling looks like 1080p. `FitBox` shrinks a round's content when a big reveal would otherwise slide under the ticker.
+
 ## Out of scope for now
-Player accounts, moderation of typed answers, more than 10 players, surviving restarts mid-game, multiple app instances. These are filed as GitHub issues for later.
+Moderation of typed answers, more than 10 players, multiple app instances. These are filed as GitHub issues for later.

@@ -17,6 +17,14 @@ public sealed class NaughtyOrNiceGame : GameModule
     public const int MajorityPoints = 300;
     public const int StarPoints = 100;
 
+    public static readonly GameSetting[] Tunables =
+    [
+        new("prompts", "Prompts", (int)PromptCount, 3, 10),
+        new("seconds", "Seconds to vote", (int)VoteSeconds, 8, 60, "s"),
+    ];
+
+    public override IReadOnlyList<GameSetting> Settings => Tunables;
+
     private List<Content.ContentItem> _prompts = [];
     private int _index = -1;
     private readonly Dictionary<Guid, Guid> _votes = [];
@@ -33,7 +41,7 @@ public sealed class NaughtyOrNiceGame : GameModule
 
     public override void Start()
     {
-        _prompts = Ctx.DrawContent(GameId, PromptCount).ToList();
+        _prompts = Ctx.DrawContent(GameId, Setting("prompts")).ToList();
         Next();
     }
 
@@ -43,7 +51,7 @@ public sealed class NaughtyOrNiceGame : GameModule
         _votes.Clear();
         _winners = [];
         if (_index >= _prompts.Count) { Finish(); return; }
-        SetPhase("vote", VoteSeconds);
+        SetPhase("vote", Setting("seconds"));
         Ctx.Cue("question");
     }
 

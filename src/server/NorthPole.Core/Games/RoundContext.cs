@@ -15,6 +15,7 @@ public sealed class RoundContext
     private readonly Action<string, object?> _hostEvent;
     private readonly Action _markDirty;
     private readonly Func<string, int, IReadOnlyList<ContentItem>> _drawContent;
+    private readonly IReadOnlyDictionary<string, int> _settings;
 
     public RoundContext(
         IReadOnlyList<Player> players,
@@ -24,8 +25,10 @@ public sealed class RoundContext
         Action<Player, int, string> award,
         Action<string, object?> hostEvent,
         Action markDirty,
-        Func<string, int, IReadOnlyList<ContentItem>> drawContent)
+        Func<string, int, IReadOnlyList<ContentItem>> drawContent,
+        IReadOnlyDictionary<string, int>? settings = null)
     {
+        _settings = settings ?? new Dictionary<string, int>();
         Players = players;
         _clock = clock;
         Random = random;
@@ -47,6 +50,9 @@ public sealed class RoundContext
 
     /// <summary>Multiplier on timers ("Relaxed" pace = 1.5).</summary>
     public double TimeScale { get; }
+
+    /// <summary>An admin-set value for this game's setting, if any (modules use GameModule.Setting).</summary>
+    public int? SettingOverride(string key) => _settings.TryGetValue(key, out var v) ? v : null;
 
     public bool IsParticipant(Player p) => Players.Contains(p);
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../lib/api'
 import type { GameInfo } from '../lib/types'
 import { CONTENT_FIELDS } from './contentFields'
+import { TvPreviewFrame } from './TvPreviewFrame'
 
 interface Entry {
   id: string
@@ -129,6 +130,7 @@ export function ContentAdmin() {
             {spec.alternates && <Field spec={spec.alternates} value={draft.alternates} onChange={(v) => setDraft({ ...draft, alternates: v })} multiline />}
             {spec.note && <Field spec={spec.note} value={draft.note} onChange={(v) => setDraft({ ...draft, note: v })} multiline />}
             {spec.tags && <Field spec={spec.tags} value={draft.tags} onChange={(v) => setDraft({ ...draft, tags: v })} />}
+            {info && <TvPreviewFrame game={info.game} draft={draft} />}
             <label className="row"><input type="checkbox" checked={draft.enabled} onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })} /> Use this in games</label>
             <div className="row">
               <button className="key key--gilt key--small">Save</button>

@@ -22,7 +22,7 @@ export function Timer({ endsAt, total, size = 96, ticks = false }: { endsAt: num
   const urgent = left <= 5
   return (
     <div className={`timer${urgent ? ' timer--urgent' : ''}`} role="timer" aria-label={`${secs} seconds left`}>
-      <svg width={size} height={size}>
+      <svg viewBox={`0 0 ${size} ${size}`} style={{ width: `calc(${size}px * var(--px, 1))`, height: `calc(${size}px * var(--px, 1))` }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(0 0 0 / 0.25)" strokeWidth="10" />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none"
@@ -31,7 +31,7 @@ export function Timer({ endsAt, total, size = 96, ticks = false }: { endsAt: num
           style={{ transition: 'stroke-dashoffset 0.1s linear' }}
         />
       </svg>
-      <span className="timer__num" style={{ fontSize: size * 0.38 }}>{secs}</span>
+      <span className="timer__num" style={{ fontSize: `calc(${size * 0.38}px * var(--px, 1))` }}>{secs}</span>
     </div>
   )
 }
