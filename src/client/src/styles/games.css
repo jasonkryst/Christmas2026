@@ -149,3 +149,41 @@
   .sketch { grid-template-columns: 1fr; justify-items: center; }
   .easel { width: min(90vw, 60vh); }
 }
+
+/* ---------- Sleigh Sort ---------- */
+.sort-pile { list-style: none; margin: 0.6em 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1em; width: min(76em, 100%); }
+.sort-card {
+  --c: var(--a0);
+  min-width: 13em; max-width: 22em; padding: 0.9em 1.2em; border-radius: var(--radius-m);
+  background: var(--kraft); color: var(--pine-deep); font-family: var(--font-display); font-weight: 800; font-size: 1.5em; text-align: center;
+  border-top: 0.35em solid var(--c); box-shadow: 0 0.4em 1em rgb(0 0 0 / 0.35);
+  transform: rotate(var(--tilt, 0deg)); animation: rise 0.5s backwards;
+}
+.sort-card--1 { --c: var(--a1); } .sort-card--2 { --c: var(--a2); } .sort-card--3 { --c: var(--a3); }
+.sort-train { list-style: none; margin: 0.4em 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 0.5em; width: min(80em, 100%); }
+.sort-car {
+  position: relative; flex: 1 1 0; min-width: 9em; max-width: 18em; display: flex; flex-direction: column; align-items: center; gap: 0.3em;
+  padding: 0.7em 0.8em 0.9em; border-radius: 0.6em 0.6em 1.4em 1.4em; background: var(--cranberry); color: var(--frost);
+  box-shadow: inset 0 -0.35em 0 rgb(0 0 0 / 0.25); animation: sleigh-in 0.6s cubic-bezier(0.2, 0.8, 0.3, 1.2) backwards;
+}
+.sort-car + .sort-car::before { content: ''; position: absolute; left: -0.6em; top: 50%; width: 0.7em; height: 0.25em; background: var(--gilt); }
+.sort-car__n { font-family: var(--font-display); font-weight: 800; font-size: 1.1em; color: var(--gilt); }
+.sort-car__text { font-family: var(--font-display); font-weight: 800; font-size: 1.25em; text-align: center; line-height: 1.15; }
+.sort-car__label { padding: 0.1em 0.6em; border-radius: 999px; background: var(--gilt); color: var(--pine-deep); font-weight: 800; }
+@keyframes sleigh-in { from { transform: translateX(-40vw); opacity: 0; } }
+.sort-results { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(18em, 1fr)); gap: 0.4em; width: min(70em, 100%); }
+.sort-results li { display: flex; align-items: center; gap: 0.6em; padding: 0.3em 0.8em; border-radius: var(--radius-m); background: rgb(0 0 0 / 0.22); font-size: 1.15em; animation: rise 0.5s 1.4s backwards; }
+.sort-results li > span:nth-child(2) { flex: 1; }
+.sort-results--perfect { background: rgb(242 181 58 / 0.25) !important; }
+.sort-results__score { font-weight: 800; color: var(--kraft); }
+
+/* phone */
+.sort-slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.sort-slots li { display: flex; align-items: center; gap: 0.6rem; min-height: 3.2rem; }
+.sort-slots__n { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; background: var(--gilt); color: var(--pine-deep); font-family: var(--font-display); font-weight: 800; }
+.sort-slots__card { flex: 1; min-height: 3rem; padding: 0.5rem 0.9rem; border: 0; border-radius: 0.9rem; background: var(--kraft); color: var(--pine-deep); font: inherit; font-weight: 700; text-align: left; cursor: pointer; animation: rise 0.25s backwards; }
+.sort-slots__card::after { content: ' ✕'; float: right; opacity: 0.5; }
+.sort-slots__empty { flex: 1; min-height: 3rem; display: flex; align-items: center; padding: 0 0.9rem; border: 2px dashed rgb(234 246 255 / 0.25); border-radius: 0.9rem; color: rgb(234 246 255 / 0.5); font-style: italic; }
+.sort-choices { display: grid; gap: 0.5rem; }
+.sort-mini { margin: 0.4rem 0; padding-left: 1.6rem; text-align: left; display: grid; gap: 0.25rem; }
+.sort-mini em { color: var(--gilt); font-style: normal; font-weight: 700; }

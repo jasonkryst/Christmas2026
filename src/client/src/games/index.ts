@@ -4,6 +4,7 @@ import { MerryMinds } from './MerryMinds'
 import { NaughtyOrNice } from './NaughtyOrNice'
 import { ReindeerQuiz } from './ReindeerQuiz'
 import { SketchySanta } from './SketchySanta'
+import { SleighSort } from './SleighSort'
 import { SnowballShowdown } from './SnowballShowdown'
 import type { GameUi } from './types'
 
@@ -16,4 +17,5 @@ export const GAMES: Record<string, GameUi> = {
   'cocoa-estimates': CocoaEstimates,
   'snowball-showdown': SnowballShowdown,
   'sketchy-santa': SketchySanta,
+  'sleigh-sort': SleighSort,
 }

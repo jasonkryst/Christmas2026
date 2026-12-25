@@ -305,3 +305,43 @@ public class SeedContentTests
         Assert.All(SeedContent.For(CocoaEstimatesGame.GameId), q =>
             Assert.True(double.TryParse(q.Answer, NumberStyles.Float, CultureInfo.InvariantCulture, out _), q.Prompt));
 }
+
+public class SleighSortTests
+{
+    private static Harness Setup()
+    {
+        var content = new ListContent(Enumerable.Range(0, 4).Select(i =>
+            new ContentItem(Guid.NewGuid(), NorthPole.Core.Games.SleighSort.SleighSortGame.GameId, $"Q{i}", "1|2|3|4", ["a", "b", "c", "d"], null, [])).ToArray());
+        return new Harness(content).WithPlayers("Perfect", "Half", "Junk").StartGame(NorthPole.Core.Games.SleighSort.SleighSortGame.GameId);
+    }
+
+    /// <summary>Card ids in the order that spells out the given item texts.</summary>
+    private static int[] OrderFor(System.Text.Json.JsonElement round, params string[] texts) =>
+        texts.Select(t => round.GetProperty("cards").EnumerateArray().First(c => c.GetProperty("text").GetString() == t).GetProperty("id").GetInt32()).ToArray();
+
+    [Fact]
+    public void SleighSort_ScoresSlotsAndPerfectBonus()
+    {
+        var h = Setup();
+        var round = h.PlayerRound(h.P("Perfect"));
+        h.Act(h.P("Perfect"), "lock", new { order = OrderFor(round, "a", "b", "c", "d") });
+        h.Act(h.P("Junk"), "lock", new { order = new[] { 0, 0, 1, 2 } }); // not a permutation: ignored
+        h.Wait(5);
+        h.Act(h.P("Half"), "lock", new { order = OrderFor(round, "a", "b", "d", "c") });
+        h.Act(h.P("Half"), "lock", new { order = OrderFor(round, "a", "b", "c", "d") }); // second lock ignored
+        Assert.Equal("sort", h.Phase); // Junk hasn't locked validly
+        h.Wait(31);
+        Assert.Equal("reveal", h.Phase);
+        Assert.True(h.P("Perfect").Score >= 400 + 200 + 190);
+        Assert.Equal(200, h.P("Half").Score);
+        Assert.Equal(0, h.P("Junk").Score);
+    }
+
+    [Fact]
+    public void SleighSort_NeverStartsAlreadySorted()
+    {
+        var h = Setup();
+        var texts = h.HostRound().GetProperty("cards").EnumerateArray().Select(c => c.GetProperty("text").GetString()).ToArray();
+        Assert.NotEqual(new[] { "a", "b", "c", "d" }, texts);
+    }
+}

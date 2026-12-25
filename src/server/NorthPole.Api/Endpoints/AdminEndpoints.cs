@@ -260,6 +260,10 @@ public static class AdminEndpoints
                 if (!entry.Prompt.Contains("___")) error = "Facts need a blank written as ___ (three underscores).";
                 else if (entry.Answer is null) error = "Facts need the true answer.";
                 break;
+            case "sleigh-sort":
+                if (entry.Alternates.Count is < 3 or > 6) error = "Sorting puzzles need 3 to 6 items, listed in the correct order.";
+                else if (entry.Answer is not null && entry.Answer.Split('|').Length != entry.Alternates.Count) error = "Labels must have one value per item, separated by |.";
+                break;
             case "cocoa-estimates":
                 if (!double.TryParse(entry.Answer, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
                     error = "Estimates need a numeric answer (e.g. 364 or 12.5).";
