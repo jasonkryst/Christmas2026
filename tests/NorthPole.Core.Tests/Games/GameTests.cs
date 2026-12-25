@@ -304,6 +304,15 @@ public class SeedContentTests
     public void Seed_EstimatesAreNumbers() =>
         Assert.All(SeedContent.For(CocoaEstimatesGame.GameId), q =>
             Assert.True(double.TryParse(q.Answer, NumberStyles.Float, CultureInfo.InvariantCulture, out _), q.Prompt));
+
+    [Fact]
+    public void Seed_TickerInterviewsNameTheSpeaker()
+    {
+        var items = SeedContent.For(NorthPole.Core.Games.GameCatalog.TickerInterviews.Id);
+        Assert.True(items.Count >= 20);
+        Assert.All(items, i => Assert.False(string.IsNullOrWhiteSpace(i.Answer), i.Prompt));
+        Assert.Contains(NorthPole.Core.Games.GameCatalog.CreateDefault().ContentTypes, t => t.Id == "ticker-interviews");
+    }
 }
 
 public class SleighSortTests

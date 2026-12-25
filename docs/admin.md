@@ -32,6 +32,7 @@ Inside a party, content isn't repeated until a game runs out of unseen items. Ed
 | Odd Elf Out | Word A | Word B (similar but different) | | | |
 | Gift Auction | Hint on the wrapping | What's inside | | Points value (whole number; negative for duds) | |
 | TV Ticker Facts | A fun fact for the TV ticker | | | | |
+| TV Ticker Interviews | What the character told our reporter | Who is being interviewed (required) | | Film or song (optional) | |
 
 Snowball Showdown and Chimney Drop don't use questions, so they aren't listed.
 
