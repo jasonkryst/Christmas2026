@@ -20,6 +20,7 @@ Built for Christmas Day 2026, and designed to grow in future years.
 | 🤫 | **Secret Santa** | Everyone secretly answers a question about themselves, then the room guesses who wrote each answer. |
 | 🕵️ | **Odd Elf Out** | Everyone gets the same secret word, except one elf who gets a similar one (and doesn't know it). Give a one-word clue, then vote out the odd elf. |
 | 📞 | **Elf Telephone** | Draw your secret word, guess the next elf's drawing, draw their guess… then watch every chain go wrong on the TV. |
+| 🧸 | **Shelf Shuffle** | Memorise a shelf of holiday things, the lights go out, and something's gone. Tap what's missing. The shelf grows each round, and later the elves rearrange it too. |
 | 💸 | **Gift Auction** | Bid secretly with 1,000 North Pole bucks on wrapped mystery gifts. Treasure or coal? Leftover bucks become points. |
 
 **Between and around the games:**

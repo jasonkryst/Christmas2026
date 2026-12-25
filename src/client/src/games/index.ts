@@ -8,6 +8,7 @@ import { NaughtyOrNice } from './NaughtyOrNice'
 import { OddElfOut } from './OddElfOut'
 import { ReindeerQuiz } from './ReindeerQuiz'
 import { SecretSanta } from './SecretSanta'
+import { ShelfShuffle } from './ShelfShuffle'
 import { SketchySanta } from './SketchySanta'
 import { SleighSort } from './SleighSort'
 import { SnowballShowdown } from './SnowballShowdown'
@@ -28,4 +29,5 @@ export const GAMES: Record<string, GameUi> = {
   'odd-elf-out': OddElfOut,
   'gift-auction': GiftAuction,
   'elf-telephone': ElfTelephone,
+  'shelf-shuffle': ShelfShuffle,
 }

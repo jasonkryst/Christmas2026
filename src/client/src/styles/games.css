@@ -328,3 +328,27 @@
 .chain__verdict { margin: 0.2em 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.8em; text-align: center; animation: pop-in 0.5s backwards; }
 /* phone */
 .tele-word { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 2rem; line-height: 1.1; color: var(--gilt); }
+
+/* ------------------------------------------------------------ Shelf Shuffle */
+.shelfgame { justify-items: center; align-content: center; gap: 0.8em; }
+.shelfgame__lead { font-family: var(--font-display); font-weight: 800; font-size: 2.2em; margin: 0; color: var(--frost); text-align: center; }
+.shelfgame__lead--reveal { color: var(--gilt); animation: pop-in 0.4s backwards; }
+.shelf { position: relative; display: grid; gap: 1.2em; padding: 1em 1.4em; border-radius: var(--radius-m); background: rgb(0 0 0 / 0.18); }
+.shelf__board { display: grid; grid-template-columns: repeat(var(--cols), 4.6em); gap: 0.6em; padding-bottom: 0.35em; border-bottom: 0.55em solid var(--kraft-deep); box-shadow: 0 0.9em 0.8em -0.7em rgb(0 0 0 / 0.55); }
+.shelf__slot { display: grid; place-items: center; font-size: 3.4em; height: 1.35em; line-height: 1; animation: rise 0.35s backwards; }
+.shelf__slot--gap { font-size: 2.2em; height: 2.1em; color: var(--gilt); border: 0.08em dashed rgb(242 181 58 / 0.7); border-radius: 0.3em; font-family: var(--font-display); font-weight: 800; }
+.shelf__found { font-size: 1.55em; animation: found 0.9s cubic-bezier(.2,.9,.3,1.4) backwards; filter: drop-shadow(0 0 0.35em var(--gilt)); }
+@keyframes found { from { transform: scale(0.2) rotate(-20deg); opacity: 0; } }
+.shelf--dark .shelf__board { opacity: 0.15; }
+.shelf__night { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.3em; border-radius: var(--radius-m); background: rgb(3 14 10 / 0.88); font-size: 1.6em; font-weight: 700; color: var(--kraft); text-align: center; }
+.shelf__eyes { font-size: 2.4em; animation: peek 1.1s ease-in-out infinite alternate; }
+@keyframes peek { from { transform: translateX(-0.4em); } to { transform: translateX(0.4em); } }
+.shelfgame__choices { display: flex; gap: 1.2em; list-style: none; margin: 0; padding: 0; }
+.shelfgame__choices li { display: grid; justify-items: center; gap: 0.3em; min-width: 5.5em; padding: 0.4em 0.8em; border-radius: var(--radius-m); background: rgb(0 0 0 / 0.22); }
+.shelfgame__choices li.is-right { background: var(--leaf); }
+.shelfgame__choices li.is-wrong { opacity: 0.6; }
+.shelfgame__emoji { font-size: 2.6em; line-height: 1.1; }
+.shelf-phone .key { min-height: 34vw; }
+.shelf-phone__emoji { font-size: 3.2rem; line-height: 1; }
+.shelf-phone__answer { font-size: 2rem; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .shelf__eyes, .shelf__found { animation: none; } }

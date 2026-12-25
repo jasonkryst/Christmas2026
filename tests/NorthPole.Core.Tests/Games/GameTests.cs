@@ -538,3 +538,82 @@ public class ElfTelephoneTests
         Assert.All(h.Players, p => Assert.True(p.Score >= 300, $"{p.Name} {p.Score}"));
     }
 }
+
+public class ShelfShuffleTests
+{
+    private const string Id = NorthPole.Core.Games.ShelfShuffle.ShelfShuffleGame.GameId;
+
+    private static Harness Setup() => new Harness().WithPlayers("Fast", "Slow", "Wrong").StartGame(Id);
+
+    /// <summary>Ticks until the phase changes (no drift from guessing durations); returns seconds waited.</summary>
+    private static double Until(Harness h, string phase, double max = 40)
+    {
+        var waited = 0.0;
+        while (h.Phase != phase && waited < max) { h.Wait(0.1); waited += 0.1; }
+        Assert.Equal(phase, h.Phase);
+        return waited;
+    }
+
+    private static void ToGuess(Harness h)
+    {
+        Assert.Equal("look", h.Phase);
+        var size = h.HostRound().GetProperty("size").GetInt32();
+        var look = Until(h, "dark");
+        Assert.InRange(look, 6 + (size - 6) * 0.5 - 0.2, 6 + (size - 6) * 0.5 + 0.2); // look time grows with the shelf
+        Until(h, "guess", 2);
+    }
+
+    [Fact]
+    public void ShelfShuffle_HidesChoicesUntilLightsReturn_AndScoresSpeed()
+    {
+        var h = Setup();
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, h.PlayerRound(h.P("Fast")).GetProperty("choices").ValueKind);
+        var before = h.HostRound().GetProperty("items").EnumerateArray().Select(e => e.GetString()).ToArray();
+        Assert.Equal(6, before.Length);
+        Assert.All(before, Assert.NotNull);
+        ToGuess(h);
+
+        var host = h.HostRound();
+        var after = host.GetProperty("items").EnumerateArray().Select(e => e.ValueKind == System.Text.Json.JsonValueKind.Null ? null : e.GetString()).ToArray();
+        Assert.Single(after, e => e is null);
+        var gone = before.Except(after).Single();
+        var choices = h.PlayerRound(h.P("Fast")).GetProperty("choices").EnumerateArray().Select(e => e.GetString()).ToArray();
+        Assert.Equal(4, choices.Length);
+        Assert.Contains(gone, choices);
+        // Decoys were never on the shelf.
+        Assert.All(choices.Where(c => c != gone), c => Assert.DoesNotContain(c, before));
+        Assert.False(host.TryGetProperty("choices", out var hc) && hc.ValueKind != System.Text.Json.JsonValueKind.Null, "TV must not show choices before the reveal");
+
+        var right = Array.IndexOf(choices, gone);
+        h.Act(h.P("Fast"), "answer", new { choice = right });
+        h.Wait(6);
+        h.Act(h.P("Slow"), "answer", new { choice = right });
+        h.Act(h.P("Wrong"), "answer", new { choice = (right + 1) % 4 });
+        Assert.Equal("reveal", h.Phase); // everyone answered: ends early
+        Assert.True(h.P("Fast").Score > h.P("Slow").Score);
+        Assert.True(h.P("Slow").Score >= 500);
+        Assert.Equal(0, h.P("Wrong").Score);
+        Assert.Equal(gone, h.HostRound().GetProperty("missing").GetString());
+    }
+
+    [Fact]
+    public void ShelfShuffle_ShelfGrowsAndLaterRoundsRearrange()
+    {
+        var h = Setup();
+        var sizes = new List<int>();
+        var shuffled = new List<bool>();
+        for (var r = 0; r < 5; r++)
+        {
+            var round = h.HostRound();
+            sizes.Add(round.GetProperty("size").GetInt32());
+            shuffled.Add(round.GetProperty("shuffled").GetBoolean());
+            ToGuess(h);
+            Until(h, "reveal"); // nobody answers
+            if (r < 4) Until(h, "look");
+            else h.Wait(6.2);
+        }
+        Assert.Equal(new[] { 6, 8, 10, 12, 14 }, sizes);
+        Assert.Equal(new[] { false, false, false, true, true }, shuffled);
+        Assert.NotEqual(NorthPole.Core.Rooms.RoomStage.Playing, h.Room.Stage); // game over after 5 shelves
+    }
+}
