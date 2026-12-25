@@ -53,7 +53,7 @@ public static class AdminEndpoints
         {
             var counts = await db.Content.AsNoTracking().GroupBy(c => c.GameType)
                 .Select(g => new { gameType = g.Key, total = g.Count(), enabled = g.Count(c => c.Enabled) }).ToListAsync(ct);
-            return Results.Ok(rooms.Catalog.All.Where(info => info.UsesContent).Select(info => new
+            return Results.Ok(rooms.Catalog.ContentTypes.Select(info => new
             {
                 game = info,
                 total = counts.FirstOrDefault(c => c.gameType == info.Id)?.total ?? 0,
@@ -236,7 +236,7 @@ public static class AdminEndpoints
     {
         error = null;
         static List<string> Clean(List<string>? xs) => (xs ?? []).Select(x => x?.Trim() ?? "").Where(x => x.Length > 0).Distinct().Take(20).ToList();
-        if (string.IsNullOrWhiteSpace(req.GameType) || !rooms.Catalog.Contains(req.GameType)) { error = "Unknown game type."; return null; }
+        if (string.IsNullOrWhiteSpace(req.GameType) || !rooms.Catalog.ContentTypes.Any(t => t.Id == req.GameType)) { error = "Unknown game type."; return null; }
         if (string.IsNullOrWhiteSpace(req.Prompt)) { error = "Prompt is required."; return null; }
         var entry = new ContentEntry
         {

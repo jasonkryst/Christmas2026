@@ -52,6 +52,14 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILog
         me.Room.React(me.PlayerId, emoji);
     }
 
+    /// <summary>Send a Holiday Note to one player (toPlayerId) or everyone (null). Returns an error or null.</summary>
+    public string? SendNote(string? toPlayerId, string? text, bool anonymous)
+    {
+        if (Me() is not { } me) return "You're not in a party.";
+        Guid? to = Guid.TryParse(toPlayerId, out var g) ? g : null;
+        return me.Room.SendNote(me.PlayerId, to, text, anonymous);
+    }
+
     /// <summary>Lobby/flow commands. Returns an error message, or null on success.</summary>
     public string? Command(string command, JsonElement data)
     {

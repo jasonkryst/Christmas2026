@@ -105,6 +105,7 @@ public sealed class Room
             };
             _players.Add(player);
             _observer.PlayerJoined(this, player);
+            AddNews("join", $"🎄 {player.Name} just hung their ornament on the tree!", player.Avatar);
             MarkDirty();
             return new JoinResult(true, null, player);
         }
@@ -279,6 +280,102 @@ public sealed class Room
         }
     }
 
+    // ---------------------------------------------------------------- news & notes
+
+    public const int MaxNoteLength = 80;
+    public static readonly TimeSpan NoteCooldown = TimeSpan.FromSeconds(8);
+    private const int NewsKept = 14;
+    private const int InboxKept = 6;
+
+    private sealed record NewsItem(long Id, string Kind, string Text, string? Avatar);
+    private sealed record Note(long Id, object? From, string Text, bool ToAll);
+
+    private readonly List<NewsItem> _news = [];
+    private readonly Dictionary<Guid, List<Note>> _inbox = [];
+    private readonly Dictionary<Guid, DateTimeOffset> _lastNote = [];
+    private Dictionary<Guid, int> _ranksBeforeRound = [];
+    private long _newsSeq;
+
+    private void AddNews(string kind, string text, string? avatar)
+    {
+        _news.Add(new NewsItem(++_newsSeq, kind, text, avatar));
+        if (_news.Count > NewsKept) _news.RemoveAt(0);
+        MarkDirty();
+    }
+
+    private Dictionary<Guid, int> RankMap() => Ranking().Select((p, i) => (p, i)).ToDictionary(x => x.p.Id, x => x.i + 1);
+
+    /// <summary>Live "North Pole News" headlines about how the round changed the standings.</summary>
+    private void RoundHeadlines()
+    {
+        var gameName = _module?.Info.Name ?? "that game";
+        var after = RankMap();
+        var leader = Ranking().FirstOrDefault();
+        var prevLeader = _ranksBeforeRound.FirstOrDefault(kv => kv.Value == 1).Key;
+        if (leader is { Score: > 0 } && leader.Id != prevLeader && _roundIndex > 0)
+            AddNews("lead", $"👑 {leader.Name} takes the lead after {gameName}!", leader.Avatar);
+
+        var climber = _players
+            .Where(p => _ranksBeforeRound.ContainsKey(p.Id) && after.ContainsKey(p.Id))
+            .Select(p => (p, jump: _ranksBeforeRound[p.Id] - after[p.Id]))
+            .Where(x => x.jump >= 2)
+            .OrderByDescending(x => x.jump).FirstOrDefault();
+        if (climber.p is { } c)
+            AddNews("climb", $"⬆️ {c.Name} rockets from #{_ranksBeforeRound[c.Id]} to #{after[c.Id]}!", c.Avatar);
+
+        var haul = _players.Select(p => (p, pts: _roundPoints.GetValueOrDefault(p.Id))).OrderByDescending(x => x.pts).FirstOrDefault();
+        if (haul.p is { } h && haul.pts > 0)
+            AddNews("haul", $"💰 {h.Name} bagged {haul.pts:N0} points in {gameName}", h.Avatar);
+
+        var shutout = _players.Where(p => p.Connected && _ranksBeforeRound.ContainsKey(p.Id) && _roundPoints.GetValueOrDefault(p.Id) == 0).ToList();
+        if (shutout.Count == 1 && _players.Count >= 3)
+            AddNews("oops", $"🥶 {shutout[0].Name} got frozen out of {gameName}. Comeback incoming?", shutout[0].Avatar);
+    }
+
+    /// <summary>
+    /// A Holiday Note: to one player (null = everyone), optionally anonymous. Notes to everyone
+    /// become breaking news on the TV ticker; private notes land in the recipient's phone inbox.
+    /// Returns an error message, or null on success.
+    /// </summary>
+    public string? SendNote(Guid fromId, Guid? toId, string? text, bool anonymous)
+    {
+        lock (_sync)
+        {
+            Touch();
+            var from = _players.FirstOrDefault(p => p.Id == fromId);
+            if (from is null) return "You're not in this party.";
+            text = (text ?? "").Trim();
+            if (text.Length == 0) return "Write something first!";
+            if (text.Length > MaxNoteLength) text = text[..MaxNoteLength];
+            var now = _clock.Now;
+            if (_lastNote.TryGetValue(fromId, out var last) && now - last < NoteCooldown) return "Easy, elf! Wait a few seconds between notes.";
+            object? sender = anonymous ? null : new { id = from.Id, name = from.Name, avatar = from.Avatar };
+
+            if (toId is null)
+            {
+                AddNews(anonymous ? "anon" : "note", anonymous ? $"🤫 Secret Santa says: {text}" : $"💌 {from.Name}: {text}", anonymous ? null : from.Avatar);
+                _pendingHostEvents.Add(new RoomEvent("cue", "pop"));
+                foreach (var p in _players.Where(p => p.Id != fromId)) Deliver(p.Id, new Note(_newsSeq, sender, text, true));
+            }
+            else
+            {
+                var to = _players.FirstOrDefault(p => p.Id == toId);
+                if (to is null || to.Id == fromId) return "Pick someone else to send it to.";
+                Deliver(to.Id, new Note(++_newsSeq, sender, text, false));
+            }
+            _lastNote[fromId] = now;
+            MarkDirty();
+            return null;
+        }
+    }
+
+    private void Deliver(Guid to, Note note)
+    {
+        if (!_inbox.TryGetValue(to, out var list)) _inbox[to] = list = [];
+        list.Add(note);
+        if (list.Count > InboxKept) list.RemoveAt(0);
+    }
+
     /// <summary>Emoji a player can float up the TV at any time.</summary>
     public static readonly IReadOnlyList<string> Reactions = ["😂", "😍", "🔥", "👏", "😱", "🎄", "⛄", "🎅"];
     private static readonly TimeSpan ReactionCooldown = TimeSpan.FromMilliseconds(600);
@@ -352,6 +449,7 @@ public sealed class Room
             markDirty: MarkDirty,
             drawContent: DrawContent);
         _module.Attach(_ctx);
+        _ranksBeforeRound = RankMap();
         Stage = RoomStage.Playing;
         _stageEndsAt = null;
         _observer.RoundStarted(this, _roundIndex, gameId);
@@ -370,6 +468,7 @@ public sealed class Room
         if (_module is not null) _observer.RoundEnded(this, _roundIndex, _module.Info.Id);
         Stage = RoomStage.RoundResults;
         _stageEndsAt = _clock.Now + ResultsDuration;
+        RoundHeadlines();
         Cue("results");
         MarkDirty();
     }
@@ -380,6 +479,7 @@ public sealed class Room
         _stageEndsAt = null;
         _module = null;
         Cue("finale");
+        if (Ranking().FirstOrDefault() is { Score: > 0 } champ) AddNews("win", $"🏆 BREAKING: {champ.Name} wins Christmas with {champ.Score:N0} points!", champ.Avatar);
         _observer.GameEnded(this, Ranking());
         MarkDirty();
     }
@@ -475,6 +575,7 @@ public sealed class Room
             phase = _module?.Phase,
             phaseEndsAt = _module?.PhaseEndsAt?.ToUnixTimeMilliseconds() ?? 0,
             round = Stage == RoomStage.Playing ? _module?.HostView() : null,
+            news = _news.Select(n => new { id = n.Id, kind = n.Kind, text = n.Text, avatar = n.Avatar }),
         };
     }
 
@@ -505,6 +606,8 @@ public sealed class Room
             phaseEndsAt = _module?.PhaseEndsAt?.ToUnixTimeMilliseconds() ?? 0,
             spectating = Stage == RoomStage.Playing && !participant,
             round = Stage == RoomStage.Playing && participant ? _module?.PlayerView(p) : null,
+            inbox = _inbox.TryGetValue(p.Id, out var inbox) ? inbox.Select(n => new { id = n.Id, from = n.From, text = n.Text, toAll = n.ToAll }) : null,
+            noteCooldownUntil = _lastNote.TryGetValue(p.Id, out var ln) ? (ln + NoteCooldown).ToUnixTimeMilliseconds() : 0,
         };
     }
 

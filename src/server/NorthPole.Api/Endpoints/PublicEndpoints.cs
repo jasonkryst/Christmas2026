@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using NorthPole.Api.Security;
+using NorthPole.Core.Games;
 using NorthPole.Core.Players;
 using NorthPole.Core.Rooms;
 using NorthPole.Data;
@@ -24,6 +25,14 @@ public static class PublicEndpoints
             avatars = Avatars.All,
             games = rooms.Catalog.All,
         }));
+
+        // Facts for the TV's North Pole News ticker (admin-editable, falls back to the built-in set).
+        api.MapGet("/ticker-facts", (NorthPole.Api.Persistence.ContentCache cache) =>
+        {
+            var items = cache.GetItems(GameCatalog.TickerFacts.Id);
+            if (items.Count == 0) items = NorthPole.Core.Content.SeedContent.For(GameCatalog.TickerFacts.Id);
+            return Results.Ok(items.Select(i => i.Prompt).OrderBy(_ => Random.Shared.Next()).Take(40));
+        }).RequireRateLimiting("lookup");
 
         api.MapPost("/rooms", (CreateRoomRequest req, RoomManager rooms, HostPinService pin) =>
         {

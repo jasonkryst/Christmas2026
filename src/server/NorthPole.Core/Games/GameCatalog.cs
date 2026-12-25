@@ -18,6 +18,14 @@ public sealed class GameCatalog
 
     public bool Contains(string id) => _games.ContainsKey(id);
 
+    /// <summary>Extra admin-editable content that isn't a game: facts for the TV's news ticker.</summary>
+    public static readonly GameInfo TickerFacts = new(
+        "ticker-facts", "TV Ticker Facts", "📰", "Fun facts that scroll along the bottom of the TV between rounds.",
+        ["Shown in the North Pole News ticker on the TV."]);
+
+    /// <summary>Every content type an admin can edit: games that use content, plus the ticker facts.</summary>
+    public IReadOnlyList<GameInfo> ContentTypes => All.Where(g => g.UsesContent).Append(TickerFacts).ToList();
+
     public GameInfo Info(string id) => _games[id].Info;
 
     public GameModule Create(string id) => _games[id].Create();
