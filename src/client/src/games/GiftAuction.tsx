@@ -93,7 +93,7 @@ function Inner({ view, round, act }: PlayerGameProps) {
         {round.won
           ? <Verdict good={round.value > 0}>{round.value > 0 ? 'You won it! 🎁' : 'You won… oh no. 🪨'}</Verdict>
           : <Verdict good={false}>{round.winner ? `${round.winner.player.name} won it` : 'Nobody bid'}</Verdict>}
-        <p className="auction__gift-phone">It's {round.gift}<br /><strong>{signed(round.value)} pts</strong></p>
+        <p className="auction__gift-phone">Inside: {round.gift}<br /><strong>{signed(round.value)} pts</strong></p>
         <p className="muted">You have {bucks(round.bucks)}</p>
       </div>
     )

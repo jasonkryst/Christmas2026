@@ -7,7 +7,7 @@ import { QrCode } from '../components/QrCode'
 import { Timer } from '../components/Timer'
 import { GAMES } from '../games'
 import { useCountdown } from '../lib/clock'
-import { musicEnabled, setMusicLevel, startMusic, stopMusic } from '../lib/sound'
+import { musicEnabled, playCue, setMusicLevel, startMusic, stopMusic } from '../lib/sound'
 import type { HostPlayer, HostView } from '../lib/types'
 
 interface Props {
@@ -137,7 +137,7 @@ function Results({ view }: { view: HostView }) {
     <section className="results">
       <h1 className="results__title">After {view.game?.name}</h1>
       <Scoreboard players={ranked} />
-      <p className="results__next">{next ? <>Up next: <strong>{next.icon} {next.name}</strong></> : 'Next: the grand finale!'}</p>
+      <p className="results__next">{next ? <>Up next: <strong>{next.icon} {next.name}</strong></> : 'Next: crowning the champion! 👑'}</p>
     </section>
   )
 }
@@ -160,7 +160,38 @@ export function Scoreboard({ players }: { players: HostPlayer[] }) {
   )
 }
 
+/** Alternates between the podium and the awards ceremony. */
 function Podium({ view }: { view: HostView }) {
+  const awards = view.awards ?? []
+  const [showAwards, setShowAwards] = useState(false)
+  useEffect(() => {
+    if (!awards.length) return
+    const id = setTimeout(() => setShowAwards((s) => !s), showAwards ? 7000 + awards.length * 1600 : 9000)
+    return () => clearTimeout(id)
+  }, [showAwards, awards.length])
+  return showAwards && awards.length ? <Awards view={view} /> : <PodiumSteps view={view} />
+}
+
+function Awards({ view }: { view: HostView }) {
+  useEffect(() => { playCue('fanfare') }, [])
+  return (
+    <section className="awards">
+      <h1 className="podium__title">🏅 Awards night</h1>
+      <ul className="awards__grid">
+        {(view.awards ?? []).map((a, i) => (
+          <li key={a.title} className="award" style={{ animationDelay: `${0.3 + i * 0.9}s` }}>
+            <span className="award__icon" aria-hidden="true">{a.icon}</span>
+            <span className="award__title">{a.title}</span>
+            <span className="award__who"><Avatar id={a.player.avatar} size={44} /> {a.player.name}</span>
+            <span className="award__why">{a.why}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function PodiumSteps({ view }: { view: HostView }) {
   const ranked = view.ranking.map((id) => view.players.find((p) => p.id === id)!).filter(Boolean)
   const [a, b, c] = ranked
   const rest = ranked.slice(3)

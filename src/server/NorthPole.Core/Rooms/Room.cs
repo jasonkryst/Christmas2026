@@ -196,6 +196,8 @@ public sealed class Room
             if (Stage != RoomStage.Lobby) return "Already started.";
             if (_playlist.Count == 0) return "Pick at least one game.";
             foreach (var p in _players) p.Score = 0;
+            _tally.Clear();
+            _awards = [];
             _observer.GameStarted(this, _players.ToList(), _playlist.ToList());
             _roundIndex = -1;
             BeginNextRound();
@@ -265,6 +267,8 @@ public sealed class Room
         _stageEndsAt = null;
         _roundPoints.Clear();
         foreach (var p in _players) p.Score = 0;
+        _tally.Clear();
+        _awards = [];
         MarkDirty();
     }
 
@@ -280,6 +284,55 @@ public sealed class Room
             AfterModuleChange();
         }
     }
+
+    // ---------------------------------------------------------------- party awards
+
+    private sealed record PartyAward(string Icon, string Title, string Why, Player Player);
+    private sealed record AwardRule(string Icon, string Title, string Why, string[] Reasons, bool ByPoints);
+
+    /// <summary>Superlatives handed out at the podium, from how each player actually scored. One per player.</summary>
+    private static readonly AwardRule[] AwardRules =
+    [
+        new("🎭", "Master of Disguise", "Fooled the most elves.", ["fooled-someone", "fooled", "escaped", "dodged"], true),
+        new("🔎", "Super Sleuth", "Sniffed out the truth again and again.", ["spotted", "found-truth"], false),
+        new("🧠", "Walking Encyclopedia", "Most quiz answers right.", ["quiz-correct"], false),
+        new("🎨", "Picasso of the Pole", "Their drawings got guessed the most.", ["drawing-guessed"], false),
+        new("🐑", "Herd Mentality", "Always thinks like the crowd.", ["herd", "with-the-crowd", "pack"], false),
+        new("🎯", "Deadeye Delivery", "Best aim down the chimney.", ["drop"], true),
+        new("🪙", "Scrooge McElf", "Hoarded the most North Pole bucks.", ["savings"], true),
+        new("⛄", "Human Snow Machine", "Rolled the mightiest snowballs.", ["snowball"], true),
+        new("🛷", "Sleigh Master", "Packed the tidiest sleighs.", ["sort"], true),
+        new("☕", "Human Calculator", "Closest estimates of the night.", ["estimate"], true),
+        new("🪨", "Coal Collector", "Bought a dud at the Gift Auction. Ouch.", ["coal"], false),
+    ];
+
+    private const int MaxAwards = 6;
+    private readonly Dictionary<Guid, Dictionary<string, (int Count, int Points)>> _tally = [];
+    private List<PartyAward> _awards = [];
+
+    private List<PartyAward> ComputeAwards()
+    {
+        var given = new List<PartyAward>();
+        var taken = new HashSet<Guid>();
+        foreach (var rule in AwardRules)
+        {
+            if (given.Count >= MaxAwards) break;
+            var best = _players
+                .Where(p => !taken.Contains(p.Id) && _tally.ContainsKey(p.Id))
+                .Select(p => (p, score: rule.Reasons.Sum(r => _tally[p.Id].TryGetValue(r, out var v) ? (rule.ByPoints ? v.Points : v.Count) : 0)))
+                .Where(x => rule.Title == "Coal Collector" ? _tally[x.p.Id].ContainsKey("coal") : x.score > 0)
+                .OrderByDescending(x => Math.Abs(x.score)).ThenBy(x => x.p.JoinOrder)
+                .FirstOrDefault();
+            if (best.p is null) continue;
+            given.Add(new PartyAward(rule.Icon, rule.Title, rule.Why, best.p));
+            taken.Add(best.p.Id);
+        }
+        return given;
+    }
+
+    private object? AwardsView() => Stage == RoomStage.Finished
+        ? _awards.Select(a => new { icon = a.Icon, title = a.Title, why = a.Why, player = new { id = a.Player.Id, name = a.Player.Name, avatar = a.Player.Avatar } })
+        : null;
 
     // ---------------------------------------------------------------- news & notes
 
@@ -481,6 +534,8 @@ public sealed class Room
         _stageEndsAt = null;
         _module = null;
         Cue("finale");
+        _awards = ComputeAwards();
+        foreach (var a in _awards) AddNews("award", $"{a.Icon} {a.Title}: {a.Player.Name}! {a.Why}", a.Player.Avatar);
         if (Ranking().FirstOrDefault() is { Score: > 0 } champ) AddNews("win", $"🏆 BREAKING: {champ.Name} wins Christmas with {champ.Score:N0} points!", champ.Avatar);
         _observer.GameEnded(this, Ranking());
         MarkDirty();
@@ -494,6 +549,9 @@ public sealed class Room
     private void Award(Player p, int points, string reason)
     {
         if (IsFinaleRound) points *= 2;
+        if (!_tally.TryGetValue(p.Id, out var t)) _tally[p.Id] = t = [];
+        var (count, sum) = t.GetValueOrDefault(reason);
+        t[reason] = (count + 1, sum + points);
         p.Score += points;
         _roundPoints[p.Id] = _roundPoints.GetValueOrDefault(p.Id) + points;
         _observer.PointsAwarded(this, _roundIndex, _module?.Info.Id ?? "", p, points, reason);
@@ -586,6 +644,7 @@ public sealed class Room
             phaseEndsAt = _module?.PhaseEndsAt?.ToUnixTimeMilliseconds() ?? 0,
             round = Stage == RoomStage.Playing ? _module?.HostView() : null,
             news = _news.Select(n => new { id = n.Id, kind = n.Kind, text = n.Text, avatar = n.Avatar }),
+            awards = AwardsView(),
         };
     }
 
@@ -619,6 +678,7 @@ public sealed class Room
             spectating = Stage == RoomStage.Playing && !participant,
             round = Stage == RoomStage.Playing && participant ? _module?.PlayerView(p) : null,
             inbox = _inbox.TryGetValue(p.Id, out var inbox) ? inbox.Select(n => new { id = n.Id, from = n.From, text = n.Text, toAll = n.ToAll }) : null,
+            awards = AwardsView(),
             noteCooldownUntil = _lastNote.TryGetValue(p.Id, out var ln) ? (ln + NoteCooldown).ToUnixTimeMilliseconds() : 0,
         };
     }

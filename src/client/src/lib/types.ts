@@ -33,6 +33,8 @@ interface CommonView {
   stageEndsAt: number
   pace: 'normal' | 'relaxed'
   doubleFinale: boolean
+  /** Superlatives, only once the party is finished. */
+  awards: PartyAward[] | null
   /** This is the last game and it scores double. */
   finale: boolean
   roundIndex: number
@@ -41,6 +43,7 @@ interface CommonView {
   phaseEndsAt: number
 }
 
+export interface PartyAward { icon: string; title: string; why: string; player: Who }
 export interface NewsItem { id: number; kind: string; text: string; avatar: string | null }
 export interface InboxNote { id: number; from: Who | null; text: string; toAll: boolean }
 

@@ -127,6 +127,13 @@ function Finished({ view }: { view: PlayerView }) {
       <div className="bignum">#{r}</div>
       <h1>{line}</h1>
       <p className="phone__score">{view.you.score.toLocaleString()} points</p>
+      {view.awards?.filter((a) => a.player.id === view.you.id).map((a) => (
+        <div key={a.title} className="award award--phone">
+          <span className="award__icon" aria-hidden="true">{a.icon}</span>
+          <span className="award__title">{a.title}</span>
+          <span className="award__why">{a.why}</span>
+        </div>
+      ))}
     </section>
   )
 }

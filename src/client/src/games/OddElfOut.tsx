@@ -33,6 +33,7 @@ function Host({ view, round }: HostGameProps) {
           {revealing
             ? <div className="tag prompt-tag prompt-tag--compact odd-words">Most elves had <strong>{round.commonWord}</strong>. The odd elf had <strong className="odd-words__odd">{round.oddWord}</strong>.</div>
             : <div className="tag prompt-tag prompt-tag--compact">Who's the odd elf? Vote on your phone! <small>({round.voted.length} of {connected.length} voted)</small></div>}
+          {revealing && <p className="odd-verdict">{round.escaped ? `😈 ${round.odd?.name} blended in and escaped!` : `🎯 Caught! ${round.odd?.name} was the odd elf.`}</p>}
           <ul className="odd-clues">
             {clues.map((c, i) => {
               const isOdd = revealing && round.odd?.id === c.player.id
@@ -47,7 +48,6 @@ function Host({ view, round }: HostGameProps) {
               )
             })}
           </ul>
-          {revealing && <p className="odd-verdict">{round.escaped ? `😈 ${round.odd?.name} blended in and escaped!` : `🎯 Caught! ${round.odd?.name} was the odd elf.`}</p>}
         </>
       )}
     </div>
