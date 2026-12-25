@@ -279,6 +279,27 @@ public sealed class Room
         }
     }
 
+    /// <summary>Emoji a player can float up the TV at any time.</summary>
+    public static readonly IReadOnlyList<string> Reactions = ["😂", "😍", "🔥", "👏", "😱", "🎄", "⛄", "🎅"];
+    private static readonly TimeSpan ReactionCooldown = TimeSpan.FromMilliseconds(600);
+    private readonly Dictionary<Guid, DateTimeOffset> _lastReaction = [];
+
+    /// <summary>Relays a reaction to the TV as an ephemeral event. Rate-limited per player; not stored.</summary>
+    public bool React(Guid playerId, string emoji)
+    {
+        lock (_sync)
+        {
+            if (!Reactions.Contains(emoji)) return false;
+            var p = _players.FirstOrDefault(x => x.Id == playerId);
+            if (p is null) return false;
+            var now = _clock.Now;
+            if (_lastReaction.TryGetValue(p.Id, out var last) && now - last < ReactionCooldown) return false;
+            _lastReaction[p.Id] = now;
+            _pendingHostEvents.Add(new RoomEvent("react", new { emoji, avatar = p.Avatar, name = p.Name }));
+            return true;
+        }
+    }
+
     public void Tick()
     {
         lock (_sync)

@@ -1,5 +1,6 @@
 import type { HubConnection } from '@microsoft/signalr'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ReactionLayer } from '../components/Reactions'
 import { ConnectionPill } from '../components/ConnectionPill'
 import { Snowfall } from '../components/Snowfall'
 import { HostStage } from '../host/HostStage'
@@ -106,6 +107,7 @@ function HostLive({ host, onGone }: { host: SavedHost; onGone: (msg: string) => 
         ? <HostStage view={view} query={query} onNext={() => send('HostAdvance')} onLeave={() => onGone('Party closed. Start a new one any time!')} />
         : <div className="hostgate"><div className="hostgate__card"><h1>Warming up the sleigh…</h1></div></div>}
       {needsTap && view && <div className="conn" style={{ background: 'var(--pine-deep)' }}>Click anywhere to turn on sound</div>}
+      <ReactionLayer />
       <ConnectionPill status={status} />
     </>
   )

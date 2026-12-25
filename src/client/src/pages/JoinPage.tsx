@@ -139,6 +139,7 @@ function Playing({ code, profile, onKicked, onLeave, onFailed }: {
   const { view, status, invoke, send } = useRoomHub<PlayerView>({ enabled: true, key: code, join, onKicked })
   const act = useCallback((action: string, data?: unknown) => send('Act', action, data ?? {}), [send])
   const command = useCallback((cmd: string, data?: unknown) => invoke<string | null>('Command', cmd, data ?? {}), [invoke])
+  const react = useCallback((emoji: string) => send('React', emoji), [send])
 
   if (fatal) {
     return (
@@ -164,7 +165,7 @@ function Playing({ code, profile, onKicked, onLeave, onFailed }: {
 
   return (
     <>
-      <PlayerController view={view} act={act} command={command} onLeave={onLeave} />
+      <PlayerController view={view} act={act} command={command} onLeave={onLeave} react={react} />
       <ConnectionPill status={status} />
     </>
   )

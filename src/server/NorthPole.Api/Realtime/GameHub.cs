@@ -45,6 +45,13 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILog
         me.Room.PlayerAction(me.PlayerId, action, data);
     }
 
+    /// <summary>Float an emoji reaction up the TV.</summary>
+    public void React(string emoji)
+    {
+        if (Me() is not { } me || emoji is null || emoji.Length > 8) return;
+        me.Room.React(me.PlayerId, emoji);
+    }
+
     /// <summary>Lobby/flow commands. Returns an error message, or null on success.</summary>
     public string? Command(string command, JsonElement data)
     {
