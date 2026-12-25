@@ -452,3 +452,33 @@ public class OddElfOutTests
         Assert.Equal(100 + 300, odd.Score);                                 // dodged one vote, and a 2–2 tie means they escaped
     }
 }
+
+public class GiftAuctionTests
+{
+    [Fact]
+    public void GiftAuction_HighestBidWins_PaysAndScores_SavingsAtEnd()
+    {
+        var id = NorthPole.Core.Games.GiftAuction.GiftAuctionGame.GameId;
+        var content = new ListContent(
+            new ContentItem(Guid.NewGuid(), id, "hint", "Treasure", [], "700", []),
+            new ContentItem(Guid.NewGuid(), id, "hint", "Coal", [], "-300", []));
+        var h = new Harness(content).WithPlayers("Ann", "Ben");
+        h.StartGame(id);
+        var first = h.HostRound();
+        h.Act(h.P("Ann"), "bid", new { amount = 2000 });   // more than you have: ignored
+        h.Act(h.P("Ann"), "bid", new { amount = 400 });
+        h.Act(h.P("Ben"), "bid", new { amount = 400 });    // tie → Ann bid first
+        Assert.Equal("reveal", h.Phase);
+        var lot1Value = h.HostRound().GetProperty("value").GetInt32();
+        Assert.Equal(lot1Value, h.P("Ann").Score);
+        h.Wait(9.5);
+        Assert.Equal("bid", h.Phase);
+        h.Act(h.P("Ben"), "bid", new { amount = 100 });
+        h.Act(h.P("Ann"), "bid", new { amount = 0 });
+        h.Wait(9.5);                                        // reveal → savings
+        Assert.Equal("savings", h.Phase);
+        var lot2Value = 400 - lot1Value; // the other lot (700 or -300 → sums to 400)
+        Assert.Equal(lot1Value + 180, h.P("Ann").Score);   // 600 bucks left × 0.3
+        Assert.Equal(lot2Value + 270, h.P("Ben").Score);   // 900 bucks left × 0.3
+    }
+}

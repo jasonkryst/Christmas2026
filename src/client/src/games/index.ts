@@ -1,6 +1,7 @@
 import { ChimneyDrop } from './ChimneyDrop'
 import { CocoaEstimates } from './CocoaEstimates'
 import { FibbingElves } from './FibbingElves'
+import { GiftAuction } from './GiftAuction'
 import { MerryMinds } from './MerryMinds'
 import { NaughtyOrNice } from './NaughtyOrNice'
 import { OddElfOut } from './OddElfOut'
@@ -24,4 +25,5 @@ export const GAMES: Record<string, GameUi> = {
   'chimney-drop': ChimneyDrop,
   'secret-santa': SecretSanta,
   'odd-elf-out': OddElfOut,
+  'gift-auction': GiftAuction,
 }

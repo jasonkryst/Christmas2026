@@ -48,6 +48,11 @@ export const CONTENT_FIELDS: Record<string, ContentSpec> = {
     prompt: { label: 'Word A', help: 'e.g. "Reindeer". Either word may be the odd one.' },
     answer: { label: 'Word B (similar but different)', help: 'e.g. "Moose". Close enough that clues could fit both.' },
   },
+  'gift-auction': {
+    prompt: { label: 'Hint on the wrapping', help: 'e.g. "It\'s soft and squishy." Reusing a hint for a treasure AND a dud is extra fun.' },
+    answer: { label: "What's inside", help: 'e.g. "Grandpa\'s old socks".' },
+    note: { label: 'Points value', help: 'Whole number. Negative for duds (e.g. -300 for coal), up to 2000.' },
+  },
   'sketchy-santa': {
     prompt: { label: 'Thing to draw' },
     alternates: { label: 'Other accepted guesses', help: 'One per line, e.g. "Sled" for Sleigh.' },

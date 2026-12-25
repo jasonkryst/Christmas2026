@@ -42,5 +42,6 @@ public sealed class GameCatalog
         .Register<SleighSort.SleighSortGame>()
         .Register<ChimneyDrop.ChimneyDropGame>()
         .Register<SecretSanta.SecretSantaGame>()
-        .Register<OddElfOut.OddElfOutGame>();
+        .Register<OddElfOut.OddElfOutGame>()
+        .Register<GiftAuction.GiftAuctionGame>();
 }

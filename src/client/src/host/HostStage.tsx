@@ -64,7 +64,13 @@ export function HostStage({ view, query, onNext, onLeave }: Props) {
 function answeredIds(view: HostView): string[] {
   const r = view.round
   if (!r || view.stage !== 'playing') return []
-  return r.answered ?? r.voted ?? r.written ?? r.picked ?? r.guessed ?? r.solved?.map((s: { player: { id: string } }) => s.player.id) ?? []
+  // Which list means "this player has acted" depends on the phase.
+  const ids = (xs: { player: { id: string } }[] | undefined) => xs?.map((x) => x.player.id)
+  const byPhase: Record<string, string[] | undefined> = {
+    vote: r.voted, write: r.written, clue: r.clued, guess: r.guessed ?? ids(r.solved), sort: r.locked,
+    bid: r.bid, drop: ids(r.drops), pick: r.picked, draw: ids(r.solved), answer: r.answered, question: r.answered,
+  }
+  return byPhase[view.phase ?? ''] ?? r.answered ?? r.voted ?? r.written ?? r.picked ?? r.guessed ?? ids(r.solved) ?? []
 }
 
 function joinUrl(code: string) {

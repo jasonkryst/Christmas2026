@@ -268,6 +268,11 @@ public static class AdminEndpoints
                 if (entry.Answer is null) error = "Odd Elf Out needs a second, similar word.";
                 else if (string.Equals(entry.Answer, entry.Prompt, StringComparison.OrdinalIgnoreCase)) error = "The two words must be different.";
                 break;
+            case "gift-auction":
+                if (entry.Answer is null) error = "Say what's inside the gift.";
+                else if (!int.TryParse(entry.Note, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var v) || v is < -1000 or > 2000)
+                    error = "The points value must be a whole number from -1000 to 2000.";
+                break;
             case "cocoa-estimates":
                 if (!double.TryParse(entry.Answer, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
                     error = "Estimates need a numeric answer (e.g. 364 or 12.5).";
