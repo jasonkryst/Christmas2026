@@ -187,3 +187,31 @@
 .sort-choices { display: grid; gap: 0.5rem; }
 .sort-mini { margin: 0.4rem 0; padding-left: 1.6rem; text-align: left; display: grid; gap: 0.25rem; }
 .sort-mini em { color: var(--gilt); font-style: normal; font-weight: 700; }
+
+/* ---------- Chimney Drop ---------- */
+.roof { position: relative; width: min(70em, 100%); margin: 0.5em auto; user-select: none; }
+.roof__sky { position: relative; height: 4.5em; }
+.roof__gift { position: absolute; bottom: 0.2em; font-size: 3.4em; line-height: 1; transform: translateX(-50%); filter: drop-shadow(0 0.15em 0.2em rgb(0 0 0 / 0.4)); }
+.roof__gift--drop { animation: gift-drop 0.5s cubic-bezier(0.5, 0, 0.9, 0.5) forwards; }
+@keyframes gift-drop { to { transform: translate(-50%, 1.8em) scale(0.7); opacity: 0.2; } }
+.roof__top {
+  position: relative; height: 4em; border-radius: 0.4em 0.4em 0 0;
+  background: repeating-linear-gradient(90deg, #7a2a22 0 2.2em, #6a231c 2.2em 2.4em), #7a2a22;
+  border-top: 0.6em solid var(--frost); box-shadow: inset 0 -0.6em 0 rgb(0 0 0 / 0.2);
+}
+.roof__chimney {
+  position: absolute; bottom: 100%; width: 3.6em; height: 3.2em; transform: translateX(-50%);
+  background: repeating-linear-gradient(0deg, #b4513f 0 0.7em, #9c4332 0.7em 0.8em); border-top: 0.6em solid var(--frost);
+  border-radius: 0.2em 0.2em 0 0; box-shadow: 0 0 0 0.2em rgb(242 181 58 / 0.6);
+}
+.roof__smoke { position: absolute; top: -1.6em; left: 50%; font-size: 1.2em; opacity: 0.7; animation: smoke 2.4s ease-in-out infinite; }
+@keyframes smoke { 0% { transform: translate(-50%, 0); opacity: 0; } 40% { opacity: 0.7; } 100% { transform: translate(-20%, -1.6em); opacity: 0; } }
+.roof__landed { position: absolute; top: 0.5em; transform: translateX(-50%); animation: rise 0.4s backwards; }
+.roof__landed--bull .avatar { box-shadow: 0 0 0 0.18em var(--gilt); }
+.chimney__ready { font-size: 1.6em; margin: 0.2em 0; }
+.chimney__ready strong { color: var(--gilt); }
+/* phone */
+.phone .roof { font-size: 0.62rem; margin: 0.6rem 0 0.4rem; }
+.chimney__count { font-family: var(--font-display); font-weight: 800; font-size: 4.5rem; line-height: 1; color: var(--gilt); margin: 0.4rem 0; animation: pop-in 0.3s; }
+.chimney__btn { width: 100%; min-height: 9rem; font-size: 2.4rem; border-radius: 2rem; touch-action: manipulation; }
+@keyframes pop-in { from { transform: scale(0.6); opacity: 0; } }

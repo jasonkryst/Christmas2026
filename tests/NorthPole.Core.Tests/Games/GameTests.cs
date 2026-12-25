@@ -278,7 +278,7 @@ public class SeedContentTests
     [Fact]
     public void Seed_EveryGameHasContent()
     {
-        foreach (var info in NorthPole.Core.Games.GameCatalog.CreateDefault().All.Where(g => g.Id != SnowballShowdownGame.GameId))
+        foreach (var info in NorthPole.Core.Games.GameCatalog.CreateDefault().All.Where(g => g.UsesContent))
             Assert.True(SeedContent.For(info.Id).Count >= 10, $"{info.Id} needs seed content");
     }
 
@@ -343,5 +343,38 @@ public class SleighSortTests
         var h = Setup();
         var texts = h.HostRound().GetProperty("cards").EnumerateArray().Select(c => c.GetProperty("text").GetString()).ToArray();
         Assert.NotEqual(new[] { "a", "b", "c", "d" }, texts);
+    }
+}
+
+public class ChimneyDropTests
+{
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0.5, 1000)]
+    [InlineData(0.25, 500)]
+    [InlineData(1.0, 0)]
+    public void ChimneyDrop_TriangleWave(double fraction, double expected) =>
+        Assert.Equal(expected, NorthPole.Core.Games.ChimneyDrop.ChimneyDropGame.PositionAt(fraction * 2, 2), 3);
+
+    [Fact]
+    public void ChimneyDrop_UsesClaimedTimeWithinLagWindow_AndOneDropEach()
+    {
+        var h = new Harness().WithPlayers("A", "B").StartGame(NorthPole.Core.Games.ChimneyDrop.ChimneyDropGame.GameId);
+        Assert.Equal("ready", h.Phase);
+        h.Wait(3.6);
+        Assert.Equal("drop", h.Phase);
+        var round = h.HostRound();
+        var start = round.GetProperty("dropStart").GetInt64();
+        var target = round.GetProperty("target").GetInt32();
+        var period = round.GetProperty("period").GetDouble();
+        // Time (on the way out) at which the present is exactly over the chimney.
+        var hitMs = start + (long)(target / 1000.0 * (period / 2) * 1000);
+        while (DateTimeOffset.FromUnixTimeMilliseconds(hitMs) < h.Clock.Now - TimeSpan.FromSeconds(1)) hitMs += (long)(period * 1000);
+        h.Clock.Now = DateTimeOffset.FromUnixTimeMilliseconds(hitMs).AddMilliseconds(400); // tap arrives 400 ms late
+        h.Act(h.P("A"), "drop", new { at = hitMs });
+        h.Act(h.P("A"), "drop", new { at = hitMs }); // second drop ignored
+        Assert.Equal(600, h.P("A").Score);
+        h.Act(h.P("B"), "drop", new { at = 0 }); // absurd claim → clamped, still one drop
+        Assert.Equal("result", h.Phase);
     }
 }

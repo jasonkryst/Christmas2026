@@ -1,3 +1,4 @@
+import { ChimneyDrop } from './ChimneyDrop'
 import { CocoaEstimates } from './CocoaEstimates'
 import { FibbingElves } from './FibbingElves'
 import { MerryMinds } from './MerryMinds'
@@ -18,4 +19,5 @@ export const GAMES: Record<string, GameUi> = {
   'snowball-showdown': SnowballShowdown,
   'sketchy-santa': SketchySanta,
   'sleigh-sort': SleighSort,
+  'chimney-drop': ChimneyDrop,
 }

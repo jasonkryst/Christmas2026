@@ -46,7 +46,7 @@ public sealed class SnowballShowdownGame : GameModule
             "But when the SUN comes out — hands off! Tapping in the sun melts your snow.",
             "Biggest snowman each heat wins.",
         ],
-        MinPlayers: 1, ApproxMinutes: 2);
+        MinPlayers: 1, ApproxMinutes: 2, UsesContent: false);
 
     public override void Start()
     {

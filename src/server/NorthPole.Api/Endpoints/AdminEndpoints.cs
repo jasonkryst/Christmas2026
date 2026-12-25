@@ -53,7 +53,7 @@ public static class AdminEndpoints
         {
             var counts = await db.Content.AsNoTracking().GroupBy(c => c.GameType)
                 .Select(g => new { gameType = g.Key, total = g.Count(), enabled = g.Count(c => c.Enabled) }).ToListAsync(ct);
-            return Results.Ok(rooms.Catalog.All.Select(info => new
+            return Results.Ok(rooms.Catalog.All.Where(info => info.UsesContent).Select(info => new
             {
                 game = info,
                 total = counts.FirstOrDefault(c => c.gameType == info.Id)?.total ?? 0,
