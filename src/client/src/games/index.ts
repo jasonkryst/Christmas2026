@@ -4,6 +4,7 @@ import { FibbingElves } from './FibbingElves'
 import { MerryMinds } from './MerryMinds'
 import { NaughtyOrNice } from './NaughtyOrNice'
 import { ReindeerQuiz } from './ReindeerQuiz'
+import { SecretSanta } from './SecretSanta'
 import { SketchySanta } from './SketchySanta'
 import { SleighSort } from './SleighSort'
 import { SnowballShowdown } from './SnowballShowdown'
@@ -20,4 +21,5 @@ export const GAMES: Record<string, GameUi> = {
   'sketchy-santa': SketchySanta,
   'sleigh-sort': SleighSort,
   'chimney-drop': ChimneyDrop,
+  'secret-santa': SecretSanta,
 }

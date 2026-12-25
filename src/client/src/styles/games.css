@@ -215,3 +215,30 @@
 .chimney__count { font-family: var(--font-display); font-weight: 800; font-size: 4.5rem; line-height: 1; color: var(--gilt); margin: 0.4rem 0; animation: pop-in 0.3s; }
 .chimney__btn { width: 100%; min-height: 9rem; font-size: 2.4rem; border-radius: 2rem; touch-action: manipulation; }
 @keyframes pop-in { from { transform: scale(0.6); opacity: 0; } }
+
+/* ---------- Secret Santa ---------- */
+.santa-seals { list-style: none; margin: 0.5em 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2em; }
+.santa-seals li { display: flex; flex-direction: column; align-items: center; gap: 0.2em; font-size: 1.6em; transition: transform 0.3s; }
+.santa-seals li.is-sealed { transform: translateY(-0.2em); }
+.santa-seals .avatar { font-size: 0.625em; }
+.santa-letter {
+  position: relative; width: min(56em, 100%); padding: 2em 2.4em 1.6em; border-radius: var(--radius-m);
+  background: linear-gradient(170deg, #fbf3e2, var(--kraft)); color: var(--pine-deep); text-align: center;
+  box-shadow: 0 0.6em 2em rgb(0 0 0 / 0.4); animation: letter-in 0.6s cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+.santa-letter__seal { position: absolute; top: -0.9em; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--cranberry); font-size: 1.6em; box-shadow: 0 0.2em 0.5em rgb(0 0 0 / 0.35); }
+.santa-letter--open .santa-letter__seal { animation: seal-pop 0.5s forwards; }
+.santa-letter__text { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2.6em; line-height: 1.15; overflow-wrap: anywhere; }
+.santa-letter__by { display: flex; align-items: center; justify-content: center; gap: 0.5em; margin: 0.8em 0 0; font-size: 1.5em; animation: rise 0.5s 0.3s backwards; }
+.santa-letter__by strong { color: var(--cranberry); }
+@keyframes letter-in { from { transform: translateY(1.5em) rotate(-2deg) scale(0.9); opacity: 0; } }
+@keyframes seal-pop { to { transform: translateX(-50%) scale(1.6) rotate(20deg); opacity: 0; } }
+.santa-guesses { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5em; width: min(56em, 100%); text-align: center; animation: rise 0.5s 0.6s backwards; }
+.santa-guesses h3 { margin: 0 0 0.4em; font-size: 1.3em; }
+.santa-wrong { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3em; font-size: 1.1em; }
+.santa-wrong li { display: flex; align-items: center; justify-content: center; gap: 0.5em; }
+/* phone */
+.santa-input { min-height: 6rem; resize: none; font-size: 1.1rem; }
+.santa-suspects { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.santa-suspect { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.7rem 0.4rem; border: 3px solid transparent; border-radius: 1rem; background: rgb(0 0 0 / 0.25); color: var(--frost); font: inherit; font-weight: 700; cursor: pointer; }
+.santa-suspect.is-on { border-color: var(--gilt); background: rgb(242 181 58 / 0.2); }

@@ -378,3 +378,40 @@ public class ChimneyDropTests
         Assert.Equal("result", h.Phase);
     }
 }
+
+public class SecretSantaTests
+{
+    [Fact]
+    public void SecretSanta_GuessersScore_AuthorEarnsForFooling()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy").StartGame(NorthPole.Core.Games.SecretSanta.SecretSantaGame.GameId);
+        Assert.Equal("write", h.Phase);
+        h.Act(h.P("Ann"), "write", new { text = "A pony" });
+        h.Act(h.P("Ben"), "write", new { text = "Socks" });
+        h.Act(h.P("Cy"), "write", new { text = "   " }); // blank ignored
+        Assert.Equal("write", h.Phase);
+        h.Act(h.P("Cy"), "write", new { text = "A drone" });
+        Assert.Equal("guess", h.Phase);
+
+        var round = h.HostRound();
+        var text = round.GetProperty("text").GetString();
+        var author = text == "A pony" ? h.P("Ann") : text == "Socks" ? h.P("Ben") : h.P("Cy");
+        var others = h.Players.Where(p => p != author).ToList();
+        h.Act(author, "guess", new { playerId = others[0].Id }); // authors can't guess their own
+        h.Act(others[0], "guess", new { playerId = author.Id });   // right
+        h.Act(others[1], "guess", new { playerId = others[0].Id }); // wrong → author fooled one
+        Assert.Equal("unmask", h.Phase);
+        Assert.Equal(200, others[0].Score);
+        Assert.Equal(0, others[1].Score);
+        Assert.Equal(100, author.Score);
+    }
+
+    [Fact]
+    public void SecretSanta_SkipsWhenTooFewAnswers()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy", "Di", "Ed", "Flo").StartGame(NorthPole.Core.Games.SecretSanta.SecretSantaGame.GameId);
+        h.Act(h.P("Ann"), "write", new { text = "Only me" });
+        h.Wait(61);
+        Assert.NotEqual("guess", h.Phase); // a single answer has nobody to guess between
+    }
+}

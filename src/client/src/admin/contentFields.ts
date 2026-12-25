@@ -41,6 +41,9 @@ export const CONTENT_FIELDS: Record<string, ContentSpec> = {
     answer: { label: 'Labels (optional)', help: 'One per item, separated by |, shown at the reveal. e.g. 1946|1990|2003|2019' },
     note: { label: 'Fun fact', help: 'Optional, shown at the reveal.' },
   },
+  'secret-santa': {
+    prompt: { label: 'Personal question', help: 'Something everyone can answer about themselves, e.g. "Best present you ever got?"' },
+  },
   'sketchy-santa': {
     prompt: { label: 'Thing to draw' },
     alternates: { label: 'Other accepted guesses', help: 'One per line, e.g. "Sled" for Sleigh.' },
