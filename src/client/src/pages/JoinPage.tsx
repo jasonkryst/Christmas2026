@@ -9,7 +9,7 @@ import { api } from '../lib/api'
 import { AVATARS } from '../lib/avatars'
 import { useRoomHub, type JoinReply } from '../lib/hub'
 import { buzz } from '../lib/sound'
-import { forgetPlayer, lastProfile, savedPlayer, savePlayer, saveProfile } from '../lib/storage'
+import { forgetPlayer, lastProfile, profileId, savedPlayer, savePlayer, saveProfile } from '../lib/storage'
 import type { PlayerView } from '../lib/types'
 
 interface RoomPeek { code: string; stage: string; playerCount: number; maxPlayers: number; full: boolean; takenAvatars: string[] }
@@ -132,6 +132,7 @@ function Playing({ code, profile, onKicked, onLeave, onFailed }: {
     const token = savedPlayer(code)?.token ?? null
     const reply = await conn.invoke<JoinReply<PlayerView> & { token?: string }>('JoinAsPlayer', code, profile.name, profile.avatar, token)
     if (reply.ok && reply.token) savePlayer(code, { token: reply.token, name: profile.name, avatar: profile.avatar })
+    if (reply.ok) void conn.send('SetProfile', profileId()).catch(() => {})
     if (!reply.ok) setFatal(reply.error ?? 'Could not join.')
     return reply
   }, [code, profile.name, profile.avatar])

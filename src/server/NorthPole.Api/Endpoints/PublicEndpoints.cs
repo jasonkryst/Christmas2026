@@ -85,7 +85,49 @@ public static class PublicEndpoints
                 .OrderByDescending(x => x.wins)
                 .Take(10)
                 .ToListAsync(ct);
-            return Results.Ok(new { recent, best, champions });
+            // Legends: the same phone across parties (players who opted into a device profile).
+            var profiled = await db.GamePlayers.AsNoTracking()
+                .Where(p => p.ProfileId != null)
+                .Join(db.Games.Where(g => g.Status == "finished"), p => p.GameId, g => g.Id, (p, g) => new { p.ProfileId, p.Name, p.Avatar, p.Score, p.Rank, g.EndedAt })
+                .ToListAsync(ct);
+            var legends = profiled
+                .GroupBy(x => x.ProfileId)
+                .Select(g =>
+                {
+                    var latest = g.OrderByDescending(x => x.EndedAt).First();
+                    return new { name = latest.Name, avatar = latest.Avatar, parties = g.Count(), wins = g.Count(x => x.Rank == 1), points = g.Sum(x => x.Score) };
+                })
+                .Where(x => x.parties >= 1)
+                .OrderByDescending(x => x.wins).ThenByDescending(x => x.points)
+                .Take(10)
+                .ToList();
+            return Results.Ok(new { recent, best, champions, legends });
         });
+
+        // One phone's record across every finished party. The id is a random value only that phone knows.
+        api.MapGet("/stats/profile/{profileId:guid}", async (Guid profileId, AppDbContext db, GameCatalog catalog, CancellationToken ct) =>
+        {
+            var rows = await db.GamePlayers.AsNoTracking()
+                .Where(p => p.ProfileId == profileId)
+                .Join(db.Games.Where(g => g.Status == "finished"), p => p.GameId, g => g.Id, (p, g) => new { p.GameId, p.PlayerId, p.Score, p.Rank, g.EndedAt })
+                .ToListAsync(ct);
+            if (rows.Count == 0) return Results.Ok(new { parties = 0 });
+            var seats = rows.Select(r => r.PlayerId).ToList();
+            var byGame = await db.ScoreEvents.AsNoTracking()
+                .Where(e => seats.Contains(e.PlayerId))
+                .GroupBy(e => e.GameType)
+                .Select(g => new { gameType = g.Key, points = g.Sum(e => e.Points), plays = g.Select(e => e.GameId).Distinct().Count() })
+                .ToListAsync(ct);
+            var best = byGame.Where(g => g.plays > 0 && catalog.Contains(g.gameType)).OrderByDescending(g => (double)g.points / g.plays).FirstOrDefault();
+            return Results.Ok(new
+            {
+                parties = rows.Count,
+                wins = rows.Count(r => r.Rank == 1),
+                podiums = rows.Count(r => r.Rank is >= 1 and <= 3),
+                points = rows.Sum(r => r.Score),
+                bestScore = rows.Max(r => r.Score),
+                bestGame = best is null ? null : new { id = best.gameType, name = catalog.Info(best.gameType).Name, icon = catalog.Info(best.gameType).Icon, average = (int)Math.Round((double)best.points / best.plays) },
+            });
+        }).RequireRateLimiting("lookup");
     }
 }

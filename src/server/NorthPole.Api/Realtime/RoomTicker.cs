@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
+using NorthPole.Api.Persistence;
 using NorthPole.Core.Rooms;
 
 namespace NorthPole.Api.Realtime;
@@ -7,7 +8,7 @@ namespace NorthPole.Api.Realtime;
 /// The heartbeat: 20 times a second, advance every room's timers and push any changed
 /// views. Batching through here keeps clients consistent and caps message rates.
 /// </summary>
-public sealed class RoomTicker(RoomManager rooms, ConnectionRegistry registry, IHubContext<GameHub> hub, ILogger<RoomTicker> log) : BackgroundService
+public sealed class RoomTicker(RoomManager rooms, ConnectionRegistry registry, IHubContext<GameHub> hub, RoomSaver saver, ILogger<RoomTicker> log) : BackgroundService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(50);
     private DateTimeOffset _lastSweep = DateTimeOffset.UtcNow;
@@ -23,6 +24,7 @@ public sealed class RoomTicker(RoomManager rooms, ConnectionRegistry registry, I
                 {
                     room.Tick();
                     await PushAsync(room, stoppingToken);
+                    saver.SaveIfChanged(room);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -33,7 +35,11 @@ public sealed class RoomTicker(RoomManager rooms, ConnectionRegistry registry, I
             if (DateTimeOffset.UtcNow - _lastSweep > TimeSpan.FromMinutes(5))
             {
                 _lastSweep = DateTimeOffset.UtcNow;
-                foreach (var code in rooms.Sweep()) log.LogInformation("Closed idle room {Room}", code);
+                foreach (var code in rooms.Sweep())
+                {
+                    saver.Forget(code);
+                    log.LogInformation("Closed idle room {Room}", code);
+                }
             }
         }
     }

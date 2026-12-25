@@ -38,6 +38,13 @@ public sealed class RoomManager(GameCatalog catalog, IClock clock, IContentSourc
         throw new InvalidOperationException("Could not allocate a room code.");
     }
 
+    /// <summary>Brings back a saved room after a restart. Returns null if the code is already in use.</summary>
+    public Room? Restore(RoomState state)
+    {
+        var room = Room.Restore(state, catalog, clock, content, observer, settings);
+        return _rooms.TryAdd(room.Code, room) ? room : null;
+    }
+
     public Room? Find(string? code) =>
         code is not null && _rooms.TryGetValue(code.Trim().ToUpperInvariant(), out var room) ? room : null;
 

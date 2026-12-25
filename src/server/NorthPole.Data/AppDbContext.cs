@@ -12,6 +12,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<GamePlayerRecord> GamePlayers => Set<GamePlayerRecord>();
     public DbSet<GameRoundRecord> GameRounds => Set<GameRoundRecord>();
     public DbSet<ScoreEventRecord> ScoreEvents => Set<ScoreEventRecord>();
+    public DbSet<RoomSnapshotRecord> RoomSnapshots => Set<RoomSnapshotRecord>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -58,6 +59,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasIndex(x => new { x.GameId, x.PlayerId }).IsUnique();
             e.Property(x => x.Name).HasMaxLength(32);
             e.Property(x => x.Avatar).HasMaxLength(32);
+            e.HasIndex(x => x.ProfileId);
+        });
+
+        b.Entity<RoomSnapshotRecord>(e =>
+        {
+            e.ToTable("room_snapshots");
+            e.HasKey(x => x.Code);
+            e.Property(x => x.Code).HasMaxLength(8);
+            e.Property(x => x.State).HasColumnType("jsonb");
         });
 
         b.Entity<GameRoundRecord>(e =>

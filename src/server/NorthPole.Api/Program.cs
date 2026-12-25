@@ -39,6 +39,7 @@ builder.Services.AddSingleton<DbWriteQueue>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DbWriteQueue>());
 builder.Services.AddSingleton<IRoomObserver, GameRecorder>();
 builder.Services.AddSingleton<RoomManager>();
+builder.Services.AddSingleton<RoomSaver>();
 builder.Services.AddSingleton<ConnectionRegistry>();
 builder.Services.AddHostedService<RoomTicker>();
 builder.Services.AddSignalR(o =>

@@ -38,6 +38,13 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILog
         return new { ok = true, token = player.Token, playerId = player.Id, view = room.PlayerView(player.Id) };
     }
 
+    /// <summary>Links this seat to the phone's long-lived profile id, for stats across parties.</summary>
+    public void SetProfile(string? profileId)
+    {
+        if (Me() is not { } me || !Guid.TryParse(profileId, out var id) || id == Guid.Empty) return;
+        me.Room.SetProfile(me.PlayerId, id);
+    }
+
     /// <summary>In-game action (answer, vote, tap, stroke...). Fire-and-forget; results arrive via "state".</summary>
     public void Act(string action, JsonElement data)
     {

@@ -40,6 +40,12 @@ public sealed class Room
     private long _version;
     private int _joinCounter;
 
+    /// <summary>Bumped whenever something worth saving changes (players, settings, stage).</summary>
+    public long StateVersion { get { lock (_sync) return _stateVersion; } }
+    private long _stateVersion;
+    private Dictionary<Guid, int> _roundStartScores = [];
+    private Dictionary<Guid, Dictionary<string, (int Count, int Points)>> _roundStartTally = [];
+
     public Room(string code, GameCatalog catalog, IClock clock, IContentSource content, IRoomObserver? observer = null, Random? random = null, IGameSettingsSource? settings = null)
     {
         Code = code;
@@ -56,8 +62,8 @@ public sealed class Room
     }
 
     public string Code { get; }
-    public string HostToken { get; }
-    public DateTimeOffset CreatedAt { get; }
+    public string HostToken { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset LastActivity { get; private set; }
     /// <summary>Identifies one play-through; "play again" starts a new one in the same room.</summary>
     public Guid GameId { get; private set; }
@@ -106,10 +112,24 @@ public sealed class Room
                 JoinedAt = _clock.Now,
             };
             _players.Add(player);
+            Changed();
             _observer.PlayerJoined(this, player);
             AddNews("join", $"🎄 {player.Name} just hung their ornament on the tree!", player.Avatar);
             MarkDirty();
             return new JoinResult(true, null, player);
+        }
+    }
+
+    /// <summary>Remembers which long-lived phone profile owns a seat (set once; later calls are ignored).</summary>
+    public void SetProfile(Guid playerId, Guid profileId)
+    {
+        lock (_sync)
+        {
+            var p = _players.FirstOrDefault(x => x.Id == playerId);
+            if (p is null || p.ProfileId == profileId) return;
+            p.ProfileId = profileId;
+            _observer.ProfileLinked(this, p);
+            Changed();
         }
     }
 
@@ -144,7 +164,7 @@ public sealed class Room
             if (HeadElf()?.Id != byPlayer || byPlayer == target) return false;
             if (Stage is not (RoomStage.Lobby or RoomStage.Finished)) return false;
             var removed = _players.RemoveAll(p => p.Id == target) > 0;
-            if (removed) MarkDirty();
+            if (removed) { MarkDirty(); Changed(); }
             return removed;
         }
     }
@@ -159,6 +179,7 @@ public sealed class Room
             if (clean.Length > 0 && !clean.Equals(p.Name, StringComparison.OrdinalIgnoreCase)) p.Name = UniqueName(clean, p);
             if (Avatars.IsValid(avatar) && avatar != p.Avatar && _players.All(x => x.Avatar != avatar)) p.Avatar = avatar!;
             MarkDirty();
+            Changed();
             return true;
         }
     }
@@ -185,6 +206,7 @@ public sealed class Room
             if (pace is not null) Pace = pace.Value;
             if (doubleFinale is not null) DoubleFinale = doubleFinale.Value;
             MarkDirty();
+            Changed();
             return null;
         }
     }
@@ -272,6 +294,7 @@ public sealed class Room
         _tally.Clear();
         _awards = [];
         MarkDirty();
+        Changed();
     }
 
     public void PlayerAction(Guid playerId, string action, JsonElement data)
@@ -489,6 +512,7 @@ public sealed class Room
         if (IsFinaleRound) AddNews("double", "🔥 FINAL GAME: every point counts DOUBLE! Anything can happen…", null);
         Cue("intro");
         MarkDirty();
+        Changed();
     }
 
     private void StartModule()
@@ -508,7 +532,10 @@ public sealed class Room
             settings: _settings.For(gameId));
         _module.Attach(_ctx);
         _ranksBeforeRound = RankMap();
+        _roundStartScores = _players.ToDictionary(p => p.Id, p => p.Score);
+        _roundStartTally = _tally.ToDictionary(kv => kv.Key, kv => new Dictionary<string, (int, int)>(kv.Value));
         Stage = RoomStage.Playing;
+        Changed();
         _stageEndsAt = null;
         _observer.RoundStarted(this, _roundIndex, gameId);
         _module.Start();
@@ -529,6 +556,7 @@ public sealed class Room
         RoundHeadlines();
         Cue("results");
         MarkDirty();
+        Changed();
     }
 
     private void FinishGame()
@@ -542,6 +570,7 @@ public sealed class Room
         if (Ranking().FirstOrDefault() is { Score: > 0 } champ) AddNews("win", $"🏆 BREAKING: {champ.Name} wins Christmas with {champ.Score:N0} points!", champ.Avatar);
         _observer.GameEnded(this, Ranking());
         MarkDirty();
+        Changed();
     }
 
     /// <summary>When on, the last game of a multi-game party scores double.</summary>
@@ -689,11 +718,104 @@ public sealed class Room
     private GameInfo? CurrentGameInfo() =>
         _roundIndex >= 0 && _roundIndex < _playlist.Count ? _catalog.Info(_playlist[_roundIndex]) : null;
 
+    // ---------------------------------------------------------------- save & restore
+
+    /// <summary>The state to save. Mid-game rounds are saved as their intro with pre-round scores.</summary>
+    public RoomState ExportState()
+    {
+        lock (_sync)
+        {
+            var midRound = Stage == RoomStage.Playing;
+            var tally = midRound ? _roundStartTally : _tally;
+            return new RoomState
+            {
+                Code = Code,
+                HostToken = HostToken,
+                GameId = GameId,
+                CreatedAt = CreatedAt,
+                Stage = midRound ? RoomStage.RoundIntro : Stage,
+                Pace = Pace,
+                DoubleFinale = DoubleFinale,
+                Playlist = _playlist.ToList(),
+                RoundIndex = _roundIndex,
+                JoinCounter = _joinCounter,
+                Players = _players.Select(p => new PlayerState(p.Id, p.Token, p.Name, p.Avatar, p.JoinOrder,
+                    midRound ? _roundStartScores.GetValueOrDefault(p.Id) : p.Score, p.JoinedAt, p.ProfileId)).ToList(),
+                News = _news.Select(n => new NewsState(n.Id, n.Kind, n.Text, n.Avatar)).ToList(),
+                NewsSeq = _newsSeq,
+                Tally = tally.SelectMany(kv => kv.Value.Select(r => new TallyState(kv.Key, r.Key, r.Value.Count, r.Value.Points))).ToList(),
+                UsedContent = _usedContent.ToList(),
+            };
+        }
+    }
+
+    /// <summary>Rebuilds a saved room. Everyone starts disconnected and rejoins with their saved tokens.</summary>
+    public static Room Restore(RoomState state, GameCatalog catalog, IClock clock, IContentSource content, IRoomObserver? observer = null, IGameSettingsSource? settings = null)
+    {
+        var room = new Room(state.Code, catalog, clock, content, observer, settings: settings);
+        lock (room._sync)
+        {
+            room.HostToken = state.HostToken;
+            room.GameId = state.GameId;
+            room.CreatedAt = state.CreatedAt;
+            room.Pace = state.Pace;
+            room.DoubleFinale = state.DoubleFinale;
+            var playlist = state.Playlist.Where(catalog.Contains).ToList();
+            room._playlist = playlist.Count > 0 ? playlist : catalog.All.Select(g => g.Id).ToList();
+            room._joinCounter = state.JoinCounter;
+            foreach (var p in state.Players.OrderBy(p => p.JoinOrder).Take(MaxPlayers))
+                room._players.Add(new Player
+                {
+                    Id = p.Id, Token = p.Token, Name = p.Name, Avatar = p.Avatar, JoinOrder = p.JoinOrder,
+                    Score = p.Score, JoinedAt = p.JoinedAt, ProfileId = p.ProfileId, Connected = false,
+                });
+            foreach (var n in state.News) room._news.Add(new NewsItem(n.Id, n.Kind, n.Text, n.Avatar));
+            room._newsSeq = state.NewsSeq;
+            foreach (var t in state.Tally)
+            {
+                if (!room._tally.TryGetValue(t.PlayerId, out var d)) room._tally[t.PlayerId] = d = [];
+                d[t.Reason] = (t.Count, t.Points);
+            }
+            foreach (var id in state.UsedContent) room._usedContent.Add(id);
+
+            // Changes to the playlist (a game removed) could leave the index past the end.
+            room._roundIndex = Math.Min(state.RoundIndex, room._playlist.Count - 1);
+            var now = clock.Now;
+            switch (state.Stage)
+            {
+                case RoomStage.RoundIntro or RoomStage.Playing when room._roundIndex >= 0:
+                    room.Stage = RoomStage.RoundIntro;
+                    room._stageEndsAt = now + IntroDuration + TimeSpan.FromSeconds(20); // time for phones to reconnect
+                    break;
+                case RoomStage.RoundResults when room._roundIndex >= 0:
+                    room.Stage = RoomStage.RoundResults;
+                    room._stageEndsAt = now + ResultsDuration + TimeSpan.FromSeconds(20);
+                    break;
+                case RoomStage.Finished:
+                    room.Stage = RoomStage.Finished;
+                    room._awards = room.ComputeAwards();
+                    break;
+                default:
+                    room.Stage = RoomStage.Lobby;
+                    room._roundIndex = -1;
+                    break;
+            }
+            if (room.Stage != RoomStage.Lobby && room.Stage != RoomStage.Finished)
+                room.AddNews("restored", "🛠️ The elves rebooted the sleigh. We're back! Grab your phones.", null);
+            room.LastActivity = now;
+            room._stateVersion = 0;
+            room.MarkDirty();
+        }
+        return room;
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private void Cue(string sound) => _pendingHostEvents.Add(new RoomEvent("cue", sound));
 
     private void MarkDirty() => _dirty = true;
+
+    private void Changed() => _stateVersion++;
 
     private void Touch() => LastActivity = _clock.Now;
 

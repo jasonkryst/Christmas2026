@@ -35,8 +35,10 @@ public static class DatabaseStartup
             var added = await DatabaseSeeder.SeedContentAsync(db);
             if (added > 0) log.LogInformation("Seeded {Count} starter content items", added);
 
-            // Any game left "playing" from before a restart can never finish now.
-            await db.Games.Where(g => g.Status == "playing").ExecuteUpdateAsync(s => s.SetProperty(g => g.Status, "abandoned"));
+            // Bring back parties that were running before the restart. Any other game left
+            // "playing" can never finish now.
+            var live = await app.Services.GetRequiredService<RoomSaver>().RestoreAsync(db, app.Services.GetRequiredService<NorthPole.Core.Rooms.RoomManager>());
+            await db.Games.Where(g => g.Status == "playing" && !live.Contains(g.Id)).ExecuteUpdateAsync(s => s.SetProperty(g => g.Status, "abandoned"));
 
             await BootstrapAdminAsync(db, scope.ServiceProvider, log);
         }

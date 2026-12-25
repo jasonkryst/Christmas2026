@@ -16,7 +16,7 @@ public sealed class GameRecorder(DbWriteQueue queue) : IRoomObserver
             RoomCode = room.Code,
             Playlist = playlist.ToList(),
             Pace = room.Pace.ToString().ToLowerInvariant(),
-            Players = players.Select(p => new GamePlayerRecord { GameId = room.GameId, PlayerId = p.Id, Name = p.Name, Avatar = p.Avatar, JoinedAt = p.JoinedAt }).ToList(),
+            Players = players.Select(p => new GamePlayerRecord { GameId = room.GameId, PlayerId = p.Id, Name = p.Name, Avatar = p.Avatar, JoinedAt = p.JoinedAt, ProfileId = p.ProfileId }).ToList(),
         };
         queue.Enqueue(db => { db.Games.Add(record); return Task.CompletedTask; });
     }
@@ -25,11 +25,20 @@ public sealed class GameRecorder(DbWriteQueue queue) : IRoomObserver
     {
         if (room.Stage == RoomStage.Lobby) return; // recorded when the game starts
         var gameId = room.GameId;
-        var rec = new GamePlayerRecord { GameId = gameId, PlayerId = player.Id, Name = player.Name, Avatar = player.Avatar, JoinedAt = player.JoinedAt };
+        var rec = new GamePlayerRecord { GameId = gameId, PlayerId = player.Id, Name = player.Name, Avatar = player.Avatar, JoinedAt = player.JoinedAt, ProfileId = player.ProfileId };
         queue.Enqueue(async db =>
         {
             if (!await db.GamePlayers.AnyAsync(x => x.GameId == gameId && x.PlayerId == rec.PlayerId)) db.GamePlayers.Add(rec);
         });
+    }
+
+    public void ProfileLinked(Room room, Player player)
+    {
+        // The phone sends its profile just after joining; patch the history row if the game already started.
+        if (room.Stage == RoomStage.Lobby) return;
+        var (gameId, playerId, profileId) = (room.GameId, player.Id, player.ProfileId);
+        queue.Enqueue(db => db.GamePlayers.Where(x => x.GameId == gameId && x.PlayerId == playerId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.ProfileId, profileId)));
     }
 
     public void RoundStarted(Room room, int roundIndex, string gameId)

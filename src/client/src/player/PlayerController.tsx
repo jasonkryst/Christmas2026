@@ -6,6 +6,7 @@ import type { GameInfo, PlayerView } from '../lib/types'
 import { HeadElfLobby } from './HeadElfLobby'
 import { ReactionTray } from '../components/Reactions'
 import { HolidayNotes } from '../components/HolidayNotes'
+import { MyRecord } from '../components/MyRecord'
 
 interface Props {
   view: PlayerView
@@ -81,6 +82,7 @@ function WaitingLobby({ view, onLeave }: { view: PlayerView; onLeave: () => void
       <ul className="chips" aria-label="Who's here">
         {view.players.map((p) => <li key={p.id}><Avatar id={p.avatar} size={28} off={!p.connected} /> {p.name}</li>)}
       </ul>
+      <MyRecord />
       <button className="key key--ghost key--small" onClick={onLeave}>Leave party</button>
     </section>
   )
@@ -134,6 +136,7 @@ function Finished({ view }: { view: PlayerView }) {
           <span className="award__why">{a.why}</span>
         </div>
       ))}
+      <MyRecord delayMs={2500} />
     </section>
   )
 }
