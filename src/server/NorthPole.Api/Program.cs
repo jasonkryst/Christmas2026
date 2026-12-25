@@ -41,6 +41,8 @@ builder.Services.AddSingleton<IRoomObserver, GameRecorder>();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<RoomSaver>();
 builder.Services.AddSingleton<ConnectionRegistry>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<HubGuard>();
 builder.Services.AddHostedService<RoomTicker>();
 builder.Services.AddSignalR(o =>
 {
@@ -84,8 +86,13 @@ builder.Services.AddRateLimiter(o =>
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+    // Only believe X-Forwarded-* from the proxy's side of the network (Docker networks, the LAN,
+    // loopback). Someone reaching the app port directly from the internet can't fake their IP
+    // to slip past the rate limits.
     o.KnownIPNetworks.Clear();
     o.KnownProxies.Clear();
+    foreach (var net in new[] { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "::1/128", "fc00::/7", "fe80::/10" })
+        o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(net));
 });
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase);
@@ -93,6 +100,8 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamin
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.Use(SecurityHeaders);
 await app.InitializeDatabaseAsync();
 
 app.UseDefaultFiles();
@@ -118,4 +127,26 @@ app.MapFallbackToFile("index.html");
 app.Run();
 
 /// <summary>Exposed for integration tests.</summary>
-public partial class Program;
+public partial class Program
+{
+    /// <summary>
+    /// Browser hardening on every response. The CSP allows only this site's own scripts, styles,
+    /// fonts and WebSocket; inline styles are allowed because React sets some style attributes.
+    /// </summary>
+    internal static Task SecurityHeaders(HttpContext ctx, Func<Task> next)
+    {
+        var h = ctx.Response.Headers;
+        // Only host-name characters, so an odd Host header can't add CSP directives.
+        var host = new string((ctx.Request.Host.Value ?? "").Where(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or ':' or '[' or ']').ToArray());
+        h["X-Content-Type-Options"] = "nosniff";
+        h["X-Frame-Options"] = "SAMEORIGIN";
+        h["Referrer-Policy"] = "same-origin";
+        h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+        h["Cross-Origin-Opener-Policy"] = "same-origin";
+        h["Content-Security-Policy"] =
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+            $"font-src 'self' data:; connect-src 'self' wss://{host} ws://{host}; media-src 'self' blob: data:; " +
+            "object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self'; frame-ancestors 'self'";
+        return next();
+    }
+}

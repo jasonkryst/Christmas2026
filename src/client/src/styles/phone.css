@@ -110,3 +110,18 @@
 .record__stats dt { font-size: 0.72rem; opacity: 0.75; }
 .record__stats dd { margin: 0; font-size: var(--step-1); font-weight: 800; font-variant-numeric: tabular-nums; }
 .record__best { margin: 0.6rem 0 0; font-size: 0.9rem; }
+
+/* Rotate-your-phone hint */
+.rotate {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-content: center; justify-items: center; gap: 0.6rem;
+  padding: 1.5rem; text-align: center;
+  background: rgb(10 36 26 / 0.96);
+}
+.rotate h2 { font-size: var(--step-2); margin: 0; }
+.rotate p { margin: 0 0 0.6rem; opacity: 0.85; }
+.rotate__phone { font-size: 4rem; line-height: 1; animation: rotate-to-portrait 1.8s ease-in-out infinite; }
+.rotate__phone--landscape { animation-name: rotate-to-landscape; }
+@keyframes rotate-to-portrait { 0%, 25% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0deg); } }
+@keyframes rotate-to-landscape { 0%, 25% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .rotate__phone { animation: none; } }
