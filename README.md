@@ -28,6 +28,9 @@ Built for Christmas Day 2026, and designed to grow in future years.
 - **🏅 Awards night:** the podium alternates with superlatives such as Master of Disguise, Super Sleuth and Coal Collector, based on how each person actually scored. Each phone shows its owner's award.
 - **🔥 Double-points finale:** the last game scores double (the Head Elf can turn this off).
 - **📰 North Pole News:** a TV ticker with live headlines (new leaders, big climbs, biggest haul), standings, notes and fun facts. It hides while people are answering.
+- **📇 Your North Pole record:** each phone remembers its results across parties (wins, podiums, best game); the Hall of Fame shows the Elf legends.
+- **🛠️ Survives restarts:** if the server restarts or updates mid-party, the party comes back. Phones and the TV rejoin by themselves, and an interrupted game restarts from its intro.
+- **⚙️ Game rules and TV preview in the admin:** tune rounds and timers per game, and see how a question looks on the TV at 1080p to 4K before saving it.
 
 The **Head Elf** (the first player to join) chooses which games to play, in what order, and the pace (Normal or Relaxed). They start and skip ahead from their phone.
 

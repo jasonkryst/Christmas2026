@@ -37,6 +37,12 @@ Snowball Showdown and Chimney Drop don't use questions, so they aren't listed.
 
 Typed answers are matched forgivingly: case, accents, punctuation, a leading "the", plurals and small typos are all ignored.
 
+### TV preview
+While editing a question, the **TV preview** below the fields shows the real TV screen with your text on it, at 1080p, 1440p or 4K (and "4K @300%", which is what a 4K TV with Windows scaling at 300% reports). For games with a reveal, switch between **Question** and **Answer**. Players and their answers are samples.
+
+## Game rules
+Set how many rounds each game plays and how long players get, within sensible limits. Changes apply from the next game started. The room's "Relaxed" pace still adds 50% on top. **Reset to defaults** clears your changes for that game.
+
 ## Game history
 
 Every party that started is listed with its room code, status (`playing`, `finished` or `abandoned` if the server restarted mid-party), players and final scores. **Details** shows each round and a points-by-round table. History also feeds the public **Hall of Fame** page.
