@@ -415,3 +415,117 @@ public class SecretSantaTests
         Assert.NotEqual("guess", h.Phase); // a single answer has nobody to guess between
     }
 }
+
+public class OddElfOutTests
+{
+    private static Harness Setup() =>
+        new Harness(new ListContent(Enumerable.Range(0, 3).Select(i =>
+            new ContentItem(Guid.NewGuid(), NorthPole.Core.Games.OddElfOut.OddElfOutGame.GameId, "Reindeer", "Moose", [], null, [])).ToArray()))
+        .WithPlayers("Ann", "Ben", "Cy", "Di").StartGame(NorthPole.Core.Games.OddElfOut.OddElfOutGame.GameId);
+
+    [Fact]
+    public void OddElfOut_OneOddWord_CluesCantGiveItAway_VotesScore()
+    {
+        var h = Setup();
+        var words = h.Players.ToDictionary(p => p, p => h.PlayerRound(p).GetProperty("word").GetString());
+        var groups = words.GroupBy(kv => kv.Value).OrderBy(g => g.Count()).ToList();
+        Assert.Equal(2, groups.Count);
+        var odd = groups[0].Single().Key;              // the one player with the different word
+        var normals = h.Players.Where(p => p != odd).ToList();
+
+        h.Act(normals[0], "clue", new { text = words[normals[0]] });      // saying your own word is refused
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, h.PlayerRound(normals[0]).GetProperty("myClue").ValueKind);
+        foreach (var p in h.Players) h.Act(p, "clue", new { text = "antlers forest" }); // only the first word counts
+        Assert.Equal("vote", h.Phase);
+        Assert.Equal("antlers", h.PlayerRound(odd).GetProperty("myClue").GetString());
+
+        // Two normals spot the odd elf, one is fooled, the odd elf blames someone.
+        h.Act(normals[0], "vote", new { playerId = odd.Id });
+        h.Act(normals[1], "vote", new { playerId = odd.Id });
+        h.Act(normals[2], "vote", new { playerId = normals[0].Id });
+        h.Act(odd, "vote", new { playerId = odd.Id });                     // can't vote for yourself
+        h.Act(odd, "vote", new { playerId = normals[0].Id });
+        Assert.Equal("reveal", h.Phase);
+        Assert.Equal(250, normals[0].Score);
+        Assert.Equal(250, normals[1].Score);
+        Assert.Equal(0, normals[2].Score);
+        Assert.Equal(100 + 300, odd.Score);                                 // dodged one vote, and a 2–2 tie means they escaped
+    }
+}
+
+public class GiftAuctionTests
+{
+    [Fact]
+    public void GiftAuction_HighestBidWins_PaysAndScores_SavingsAtEnd()
+    {
+        var id = NorthPole.Core.Games.GiftAuction.GiftAuctionGame.GameId;
+        var content = new ListContent(
+            new ContentItem(Guid.NewGuid(), id, "hint", "Treasure", [], "700", []),
+            new ContentItem(Guid.NewGuid(), id, "hint", "Coal", [], "-300", []));
+        var h = new Harness(content).WithPlayers("Ann", "Ben");
+        h.StartGame(id);
+        var first = h.HostRound();
+        h.Act(h.P("Ann"), "bid", new { amount = 2000 });   // more than you have: ignored
+        h.Act(h.P("Ann"), "bid", new { amount = 400 });
+        h.Act(h.P("Ben"), "bid", new { amount = 400 });    // tie → Ann bid first
+        Assert.Equal("reveal", h.Phase);
+        var lot1Value = h.HostRound().GetProperty("value").GetInt32();
+        Assert.Equal(lot1Value, h.P("Ann").Score);
+        h.Wait(9.5);
+        Assert.Equal("bid", h.Phase);
+        h.Act(h.P("Ben"), "bid", new { amount = 100 });
+        h.Act(h.P("Ann"), "bid", new { amount = 0 });
+        h.Wait(9.5);                                        // reveal → savings
+        Assert.Equal("savings", h.Phase);
+        var lot2Value = 400 - lot1Value; // the other lot (700 or -300 → sums to 400)
+        Assert.Equal(lot1Value + 180, h.P("Ann").Score);   // 600 bucks left × 0.3
+        Assert.Equal(lot2Value + 270, h.P("Ben").Score);   // 900 bucks left × 0.3
+    }
+}
+
+public class ElfTelephoneTests
+{
+    [Fact]
+    public void ElfTelephone_ChainsPassAround_MatchesScore()
+    {
+        var src = NorthPole.Core.Games.ElfTelephone.ElfTelephoneGame.WordSource;
+        var content = new ListContent(new[] { "Snowman", "Reindeer", "Candy cane", "Sleigh" }
+            .Select(w => new ContentItem(Guid.NewGuid(), src, w, null, [], null, [])).ToArray());
+        var h = new Harness(content).WithPlayers("Ann", "Ben", "Cy", "Di").StartGame(NorthPole.Core.Games.ElfTelephone.ElfTelephoneGame.GameId);
+        Assert.Equal("draw", h.Phase);
+        var words = h.Players.ToDictionary(p => p, p => h.PlayerRound(p).GetProperty("text").GetString()!);
+        Assert.Equal(4, words.Values.Distinct().Count());
+
+        foreach (var p in h.Players)
+        {
+            h.Act(p, "stroke", new { c = "#c8102e", w = 8, p = new[] { 10, 10, 500, 500 } });
+            h.Act(p, "stroke", new { c = "#nope", w = 999, p = new[] { 1, 2, 3 } });   // odd count trimmed, colour reset
+            h.Act(p, "done", new { });
+        }
+        Assert.Equal("guess", h.Phase);
+        // Each guesser sees the previous seat's drawing and types the right word for it.
+        for (var i = 0; i < 4; i++)
+        {
+            var me = h.Players[i];
+            var view = h.PlayerRound(me);
+            Assert.Equal(2, view.GetProperty("strokes").GetArrayLength());
+            var drawer = h.Players[(i + 3) % 4];
+            h.Act(me, "guess", new { text = words[drawer].ToLowerInvariant() });
+        }
+        Assert.Equal("draw", h.Phase);
+        Assert.Equal(words[h.Players[2]], h.PlayerRound(h.Players[0]).GetProperty("text").GetString(), ignoreCase: true);
+        foreach (var p in h.Players) { h.Act(p, "stroke", new { p = new[] { 0, 0, 9, 9 } }); h.Act(p, "done", new { }); }
+        // Last guess round: Ann gets it right, the rest shrug by timing out.
+        var annSource = h.PlayerRound(h.Players[0]);
+        Assert.Equal(System.Text.Json.JsonValueKind.Array, annSource.GetProperty("strokes").ValueKind);
+        h.Wait(31);
+        Assert.Equal("reveal", h.Phase);
+        Assert.Equal(5, h.HostRound().GetProperty("entries").GetArrayLength());
+        Assert.Equal(150, h.Players[0].Score);   // chain 0 is scored as it's revealed: Ann drew, Ben guessed
+        Assert.Equal(150, h.Players[1].Score);
+        for (var i = 0; i < 4; i++) h.Wait(17);
+        Assert.Equal(RoomStage.RoundResults, h.Room.Stage);
+        // Every first guess was right → each player earned a match as guesser and as drawer.
+        Assert.All(h.Players, p => Assert.True(p.Score >= 300, $"{p.Name} {p.Score}"));
+    }
+}

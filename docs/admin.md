@@ -29,6 +29,8 @@ Inside a party, content isn't repeated until a game runs out of unseen items. Ed
 | Sketchy Santa | Thing to draw | | Other accepted guesses | | |
 | Sleigh Sort | Sorting rule | Labels, one per item, separated by `\|` (optional) | The items **in the correct order** (3–6) | Fun fact | |
 | Secret Santa | A personal question | | | | |
+| Odd Elf Out | Word A | Word B (similar but different) | | | |
+| Gift Auction | Hint on the wrapping | What's inside | | Points value (whole number; negative for duds) | |
 | TV Ticker Facts | A fun fact for the TV ticker | | | | |
 
 Snowball Showdown and Chimney Drop don't use questions, so they aren't listed.

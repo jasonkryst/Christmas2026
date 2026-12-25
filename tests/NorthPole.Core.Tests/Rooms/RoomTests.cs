@@ -200,3 +200,23 @@ public class DoubleFinaleTests
     [Fact]
     public void Finale_ScoresNormally_WhenOff() => Assert.Equal(500 + 100 + 250, RunToFinaleAndGuess(false));
 }
+
+public class PartyAwardsTests
+{
+    [Fact]
+    public void Awards_GoToWhoEarnedThem_AtTheEnd()
+    {
+        var id = NorthPole.Core.Games.CocoaEstimates.CocoaEstimatesGame.GameId;
+        var content = new ListContent(Enumerable.Range(0, 4).Select(i =>
+            new NorthPole.Core.Content.ContentItem(Guid.NewGuid(), id, $"Q{i}", "100", [], null, [])).ToArray());
+        var h = new Harness(content).WithPlayers("Ann", "Ben").StartGame(id);
+        h.Act(h.P("Ann"), "guess", new { value = 100 });
+        h.Act(h.P("Ben"), "guess", new { value = 5000 });
+        var json = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, System.Text.Json.JsonSerializer.SerializeToElement(h.Room.HostView(), json).GetProperty("awards").ValueKind);
+        Assert.Null(h.Room.EndGame(h.Players[0].Id));
+        var awards = System.Text.Json.JsonSerializer.SerializeToElement(h.Room.HostView(), json).GetProperty("awards");
+        var calc = awards.EnumerateArray().Single(a => a.GetProperty("title").GetString() == "Human Calculator");
+        Assert.Equal("Ann", calc.GetProperty("player").GetProperty("name").GetString());
+    }
+}
