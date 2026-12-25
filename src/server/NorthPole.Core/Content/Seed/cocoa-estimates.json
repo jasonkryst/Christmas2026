@@ -1,0 +1,18 @@
+[
+  { "prompt": "Counting every repeat, how many gifts are given in total in 'The Twelve Days of Christmas'?", "answer": "364", "note": "Almost one for every day of the year!" },
+  { "prompt": "How tall, in feet, was the world's tallest snow woman, built in Bethel, Maine in 2008?", "answer": "122", "note": "Olympia stood 122 feet, 1 inch tall, with skis for eyelashes." },
+  { "prompt": "In what year was 'Jingle Bells' first published?", "answer": "1857", "note": "It was first called 'One Horse Open Sleigh'." },
+  { "prompt": "How many ghosts visit Ebenezer Scrooge in 'A Christmas Carol', counting Marley?", "answer": "4", "note": "Marley, then the Ghosts of Christmas Past, Present and Yet to Come." },
+  { "prompt": "In what year did the movie 'Home Alone' come out?", "answer": "1990" },
+  { "prompt": "In what year did the movie 'Elf' come out?", "answer": "2003" },
+  { "prompt": "In what year was 'A Christmas Carol' first published?", "answer": "1843" },
+  { "prompt": "About how fast, in miles per hour, can a reindeer run at top speed?", "answer": "50", "note": "Around 50 mph (80 km/h) in short bursts!" },
+  { "prompt": "How many Yule Lads visit children in Iceland?", "answer": "13", "note": "One arrives each night for the 13 nights before Christmas." },
+  { "prompt": "In what year did the 'Rudolph the Red-Nosed Reindeer' stop-motion TV special first air?", "answer": "1964" },
+  { "prompt": "In what year was Dr. Seuss's 'How the Grinch Stole Christmas!' published?", "answer": "1957" },
+  { "prompt": "'Silent Night' was first performed in 1818. How many years ago was that (in 2026)?", "answer": "208" },
+  { "prompt": "How many legs do Santa's 9 reindeer have altogether?", "answer": "36", "note": "9 reindeer × 4 legs = 36." },
+  { "prompt": "How many days are there from Christmas Day to New Year's Day (Dec 25 to Jan 1)?", "answer": "7" },
+  { "prompt": "How many hours long is the shortest day of the year at the North Pole in December?", "answer": "0", "note": "The sun doesn't rise at all — it's dark for months!" },
+  { "prompt": "How many lights are on the Rockefeller Center Christmas tree in New York (roughly)?", "answer": "50000", "note": "About 50,000 multicolored LEDs on around 5 miles of wire." }
+]

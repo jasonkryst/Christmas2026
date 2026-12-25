@@ -1,0 +1,216 @@
+/* The TV stage. Sized in em off a viewport-relative root so a 77" 4K TV and a
+   laptop both read well from across the room. */
+.tv {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100vh;
+  height: 100dvh;
+  font-size: clamp(14px, 0.75vw + 0.6vh + 4px, 40px);
+  overflow: hidden;
+}
+
+.tv__main { display: grid; padding: 0.5em 3em 1em; min-height: 0; overflow: hidden; }
+.tv--playing .garland, .tv--roundresults .garland { height: 8.6em; }
+.tv--playing .ornament .avatar { --size: 2.8em !important; }
+
+/* ------------------------------------------------------------ garland */
+.garland { position: relative; height: 10.5em; padding: 0 2em; }
+.garland__rope { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 3.2em; }
+.garland__list {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+}
+.ornament {
+  display: grid;
+  justify-items: center;
+  transform-origin: 50% -1em;
+  transition: filter 0.3s;
+  min-width: 0;
+}
+.ornament__string { width: 2px; height: 1em; background: var(--gilt-deep); }
+.ornament__cap { width: 1.1em; height: 0.5em; border-radius: 3px 3px 0 0; background: linear-gradient(var(--gilt), var(--gilt-deep)); margin-bottom: -0.25em; position: relative; z-index: 1; }
+.ornament .avatar { --size: 3.4em !important; }
+.ornament__name {
+  margin-top: 0.25em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05em;
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ornament__score { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--gilt); font-size: 0.95em; line-height: 1; }
+.ornament--lit .avatar { box-shadow: 0 0 0 0.18em var(--gilt), 0 0 1.4em 0.3em rgb(242 181 58 / 0.6); }
+.ornament--swing { animation: swing 1.3s cubic-bezier(.3,1.6,.5,1); }
+.ornament--away { opacity: 0.55; }
+@keyframes swing {
+  0% { transform: rotate(0); }
+  20% { transform: rotate(14deg); }
+  45% { transform: rotate(-9deg); }
+  70% { transform: rotate(5deg); }
+  100% { transform: rotate(0); }
+}
+
+/* ------------------------------------------------------------ footer */
+.tv__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  padding: 0.6em 2em calc(0.8em + var(--safe-bottom));
+  font-size: 0.8em;
+  color: rgb(234 246 255 / 0.75);
+}
+.tv__code { color: var(--gilt); letter-spacing: 0.15em; font-size: 1.3em; font-family: var(--font-display); }
+.tv--lobby .tv__joinhint { visibility: hidden; }
+
+/* ------------------------------------------------------------ lobby */
+.lobby { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3em; align-items: center; }
+.lobby__title { font-size: 4.6em; color: var(--frost); }
+.lobby__how { margin: 0.8em 0 1.2em; font-size: 1.25em; }
+.lobby__how strong { color: var(--gilt); }
+.lobby__codewrap { display: flex; align-items: center; gap: 2em; }
+.lobby__codewrap > [role='img'] { width: 11em !important; height: 11em !important; }
+.lobby__codewrap svg { width: 100%; height: 100%; display: block; }
+.lobby__code { display: grid; padding-left: 3.4em; font-size: 1em; }
+.lobby__codelabel { font-weight: 700; font-size: 1em; color: #5b4a2c; }
+.lobby__codevalue { font-family: var(--font-display); font-weight: 800; font-size: 5.4em; letter-spacing: 0.12em; line-height: 1; color: var(--cranberry-deep); }
+.lobby__status { display: grid; gap: 0.8em; align-content: center; }
+.lobby__count { font-family: var(--font-display); font-weight: 800; font-size: 2.6em; line-height: 1; color: var(--gilt); }
+.lobby__waiting { font-size: 1.3em; }
+.lobby__playlist { margin: 0.6em 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.5em; }
+.lobby__playlist li {
+  padding: 0.35em 0.8em;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.22);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ intro */
+.intro { display: grid; justify-items: center; align-content: center; text-align: center; gap: 0.4em; }
+.intro__round { font-weight: 700; color: var(--gilt); font-size: 1.2em; }
+.intro__icon { font-size: 6em; line-height: 1.1; animation: bob 1.6s ease-in-out infinite alternate; }
+.intro__name { font-size: 4.4em; }
+.intro__tagline { font-size: 1.5em; color: var(--kraft); }
+.intro__steps {
+  margin: 1em 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.2em;
+  max-width: 62em;
+  text-align: left;
+}
+.intro__steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 1.6em 1.1em 1em;
+  border-radius: var(--radius-m);
+  background: rgb(0 0 0 / 0.22);
+  font-size: 1.15em;
+}
+.intro__steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: -0.7em; left: 0.8em;
+  width: 1.6em; height: 1.6em;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--cranberry);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+.intro__bar { width: min(40em, 80%); height: 0.5em; border-radius: 999px; background: rgb(0 0 0 / 0.3); margin-top: 1.4em; overflow: hidden; }
+.intro__bar span { display: block; height: 100%; background: var(--gilt); transition: width 0.1s linear; }
+@keyframes bob { to { transform: translateY(-0.12em) rotate(4deg); } }
+
+/* ------------------------------------------------------------ round frame */
+.tv__round { display: grid; grid-template-rows: auto 1fr; min-height: 0; gap: 0.6em; }
+.tv__roundhead { display: flex; justify-content: space-between; align-items: center; min-height: 4.6em; }
+.tv__gamename { font-family: var(--font-display); font-weight: 800; font-size: 1.6em; color: var(--kraft); }
+.tv__roundhead .timer svg { width: 4.4em; height: 4.4em; }
+
+/* Shared building blocks for game host views */
+.stagecol { display: grid; align-content: start; justify-items: center; gap: 1.2em; text-align: center; }
+.prompt-tag { max-width: 46em; font-size: 2.1em; font-weight: 700; line-height: 1.25; text-align: left; }
+.prompt-tag--compact { font-size: 1.45em; padding-top: 0.8em; padding-bottom: 0.8em; }
+.prompt-tag--emoji { font-size: 5em; letter-spacing: 0.08em; text-align: center; padding-left: 1.8em; }
+.counter { font-size: 1.2em; color: var(--kraft); }
+.counter strong { color: var(--gilt); }
+.note { max-width: 46em; font-size: 1.25em; color: var(--kraft); }
+
+/* ------------------------------------------------------------ scoreboard */
+.results { display: grid; align-content: center; justify-items: center; gap: 1em; }
+.results__title { font-size: 3em; }
+.results__next { font-size: 1.4em; color: var(--kraft); }
+.results__next strong { color: var(--gilt); }
+.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45em; width: min(56em, 100%); }
+.board__row {
+  display: grid;
+  grid-template-columns: 2em auto minmax(6em, 12em) 1fr auto 5em;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.35em 1em;
+  border-radius: var(--radius-m);
+  background: rgb(0 0 0 / 0.22);
+  font-size: 1.15em;
+  animation: rise 0.5s backwards cubic-bezier(.2,.9,.3,1.2);
+}
+.board__row:first-child { background: rgb(242 181 58 / 0.22); }
+.board__row .avatar { --size: 2.4em !important; }
+.board__place { font-family: var(--font-display); font-weight: 800; font-size: 1.4em; color: var(--gilt); text-align: center; }
+.board__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board__bar { height: 0.6em; border-radius: 999px; background: rgb(0 0 0 / 0.25); overflow: hidden; }
+.board__bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--cranberry), var(--gilt)); transition: width 0.9s cubic-bezier(.2,.9,.3,1); }
+.board__delta { color: var(--leaf); font-weight: 800; background: rgb(63 163 77 / 0.18); padding: 0.1em 0.5em; border-radius: 999px; }
+.board__score { font-family: var(--font-display); font-weight: 800; font-size: 1.3em; text-align: right; font-variant-numeric: tabular-nums; }
+@keyframes rise { from { opacity: 0; transform: translateY(0.6em); } }
+
+/* ------------------------------------------------------------ podium */
+.podium { display: grid; justify-items: center; align-content: center; gap: 1em; text-align: center; }
+.podium__title { font-size: 3.6em; color: var(--gilt); }
+.podium__steps { display: flex; align-items: flex-end; gap: 1.5em; }
+.podium__step { display: grid; justify-items: center; gap: 0.2em; animation: rise 0.8s backwards; }
+.podium__step--first { animation-delay: 1.2s; }
+.podium__step--second { animation-delay: 0.6s; }
+.podium__step--third { animation-delay: 0.2s; }
+.podium__step .avatar { --size: 5em !important; }
+.podium__step--first .avatar { --size: 7em !important; }
+.podium__name { font-family: var(--font-display); font-weight: 800; font-size: 1.6em; }
+.podium__score { font-weight: 700; color: var(--kraft); }
+.podium__block {
+  display: grid; place-items: center;
+  width: 6em;
+  font-family: var(--font-display); font-weight: 800; font-size: 2em;
+  color: var(--ink);
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+}
+.podium__step--first .podium__block { height: 3.4em; background: var(--gilt); }
+.podium__step--second .podium__block { height: 2.4em; background: var(--frost); }
+.podium__step--third .podium__block { height: 1.7em; background: var(--kraft-deep); }
+.podium__rest { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6em 1.4em; padding: 0; list-style: none; font-size: 1.1em; }
+.podium__rest li { display: flex; align-items: center; gap: 0.4em; }
+.podium__rest .avatar { --size: 1.8em !important; }
+.podium__rest span { color: var(--gilt); font-weight: 700; }
+
+/* Narrow screens (a laptop window, a phone used as the "TV") */
+@media (max-width: 900px) {
+  .lobby { grid-template-columns: 1fr; gap: 1.5em; }
+  .lobby__title { font-size: 3em; }
+  .intro__steps { grid-template-columns: 1fr; }
+  .tv__main { padding: 0.5em 1em 1em; }
+  .board__row { grid-template-columns: 1.6em auto 1fr auto; }
+  .board__bar, .board__delta { display: none; }
+}

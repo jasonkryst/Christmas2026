@@ -1,0 +1,44 @@
+/* North Pole Party Night — design tokens.
+   Pine-green night, cranberry, gilt and frost; kraft-paper gift tags carry the words. */
+:root {
+  --pine: #0e3b2e;
+  --pine-deep: #082a20;
+  --pine-lit: #17543f;
+  --cranberry: #c42b3a;
+  --cranberry-deep: #8f1a27;
+  --gilt: #f2b53a;
+  --gilt-deep: #b9811a;
+  --frost: #eaf6ff;
+  --ice: #8fd3f4;
+  --ice-deep: #3d8db5;
+  --kraft: #f3e2c3;
+  --kraft-deep: #d9bf91;
+  --ink: #1d2a24;
+  --leaf: #3fa34d;
+  --leaf-deep: #23702f;
+
+  /* Four answer colours + shapes so colour is never the only cue. */
+  --a0: var(--cranberry); --a0-deep: var(--cranberry-deep);
+  --a1: var(--leaf); --a1-deep: var(--leaf-deep);
+  --a2: var(--gilt); --a2-deep: var(--gilt-deep);
+  --a3: var(--ice); --a3-deep: var(--ice-deep);
+
+  --font-display: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Type scale (perfect fourth). The TV multiplies by --tv. */
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.333rem;
+  --step-2: 1.777rem;
+  --step-3: 2.369rem;
+  --step-4: 3.157rem;
+  --step-5: 4.209rem;
+  --step-6: 5.61rem;
+
+  --radius-s: 10px;
+  --radius-m: 18px;
+  --radius-l: 28px;
+  --key-depth: 6px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

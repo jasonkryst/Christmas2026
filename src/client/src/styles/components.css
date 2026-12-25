@@ -1,0 +1,157 @@
+/* ------------------------------------------------------------ candy keys (buttons) */
+.key {
+  --key: var(--cranberry);
+  --key-deep: var(--cranberry-deep);
+  --key-ink: #fff;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 56px;
+  padding: 0.6em 1.4em;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--key);
+  color: var(--key-ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--step-1);
+  line-height: 1.1;
+  box-shadow: 0 var(--key-depth) 0 var(--key-deep), 0 calc(var(--key-depth) + 6px) 18px rgb(0 0 0 / 0.25);
+  transform: translateY(0);
+  transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms;
+  touch-action: manipulation;
+  user-select: none;
+}
+.key:active:not(:disabled) {
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--key-deep), 0 4px 10px rgb(0 0 0 / 0.25);
+}
+.key:disabled { filter: grayscale(0.7) brightness(0.8); cursor: not-allowed; }
+.key--gilt { --key: var(--gilt); --key-deep: var(--gilt-deep); --key-ink: var(--ink); }
+.key--leaf { --key: var(--leaf); --key-deep: var(--leaf-deep); }
+.key--ice { --key: var(--ice); --key-deep: var(--ice-deep); --key-ink: var(--ink); }
+.key--kraft { --key: var(--kraft); --key-deep: var(--kraft-deep); --key-ink: var(--ink); }
+.key--ghost {
+  --key: transparent; --key-deep: transparent;
+  box-shadow: inset 0 0 0 3px rgb(234 246 255 / 0.35);
+  font-size: var(--step-0);
+  min-height: 44px;
+}
+.key--ghost:active:not(:disabled) { transform: none; box-shadow: inset 0 0 0 3px var(--frost); }
+.key--block { display: flex; width: 100%; }
+.key--small { min-height: 44px; font-size: var(--step-0); padding: 0.4em 1em; }
+
+/* ------------------------------------------------------------ gift tag */
+.tag {
+  position: relative;
+  background: var(--kraft);
+  color: var(--ink);
+  border-radius: var(--radius-l) var(--radius-s) var(--radius-s) var(--radius-l);
+  padding: 1.2em 1.6em 1.2em 3.2em;
+  box-shadow: 0 14px 0 -6px var(--kraft-deep), 0 22px 40px rgb(0 0 0 / 0.35);
+}
+.tag::before { /* the punched hole */
+  content: '';
+  position: absolute;
+  left: 1.1em;
+  top: 50%;
+  width: 0.9em; height: 0.9em;
+  margin-top: -0.45em;
+  border-radius: 50%;
+  background: var(--pine);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.4), 0 0 0 4px var(--kraft-deep);
+}
+
+/* ------------------------------------------------------------ fields */
+.field { display: grid; gap: 0.4rem; }
+.field label { font-weight: 700; color: var(--kraft); }
+.input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0.5em 0.8em;
+  border-radius: var(--radius-m);
+  border: 3px solid transparent;
+  background: var(--frost);
+  color: var(--ink);
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+.input:focus { outline: none; border-color: var(--gilt); }
+.input::placeholder { color: #6b7d75; font-weight: 400; }
+.input--code {
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  letter-spacing: 0.3em;
+  padding-left: 0.6em;
+  text-transform: uppercase;
+}
+
+.error {
+  background: var(--cranberry-deep);
+  color: #fff;
+  border-radius: var(--radius-s);
+  padding: 0.6em 0.9em;
+  font-weight: 700;
+}
+
+.muted { color: rgb(234 246 255 / 0.7); }
+
+/* ------------------------------------------------------------ avatar */
+.avatar {
+  --size: 56px;
+  display: inline-grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.55), transparent 42%), var(--av, var(--gilt));
+  box-shadow: inset 0 -6px 10px rgb(0 0 0 / 0.25), 0 4px 10px rgb(0 0 0 / 0.3);
+  line-height: 1;
+  flex: none;
+}
+/* Glyph sized from the same --size as the circle (em here resolves against the circle's font). */
+.avatar__glyph { font-size: calc(var(--size) * 0.58); line-height: 1; }
+.avatar--off { filter: grayscale(1) opacity(0.45); }
+
+/* ------------------------------------------------------------ timer ring */
+.timer { position: relative; display: inline-grid; place-items: center; }
+.timer svg { transform: rotate(-90deg); }
+.timer__num {
+  position: absolute;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.timer--urgent .timer__num { color: var(--cranberry); animation: pulse 0.5s ease-in-out infinite alternate; }
+@keyframes pulse { to { transform: scale(1.15); } }
+
+/* ------------------------------------------------------------ status pill */
+.conn {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: 50;
+  background: var(--cranberry-deep);
+  color: #fff;
+  padding: 0.4em 1em;
+  border-radius: 999px;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.4);
+}
+
+/* ------------------------------------------------------------ snow */
+.snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stack { display: grid; gap: 1rem; }
+.row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.center { text-align: center; }
+.grow { flex: 1; }

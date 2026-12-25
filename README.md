@@ -1,0 +1,81 @@
+# 🎄 North Pole Party Night
+
+A holiday party game for up to 10 people in the same room. The **TV is the stage** (prompts, timers, reveals, scoreboard and sound), and **everyone's phone is their controller**. Nothing to install: players scan a QR code on the TV and type their name.
+
+Built for Christmas Day 2026, and designed to grow in future years.
+
+## The games
+
+| | Game | What happens |
+|---|---|---|
+| 🦌 | **Reindeer Quiz** | Speedy multiple choice, including emoji puzzles like "🔔🔔🔔🛷". Faster correct answers score more. |
+| 📜 | **Naughty or Nice** | "Most likely to sneak a cookie meant for Santa…" Vote for someone in the room, and score by voting with the crowd. |
+| 🤥 | **Fibbing Elves** | A strange-but-true holiday fact with a word missing. Write a fake answer, then find the truth. You score for every elf you fool. |
+| ⛄ | **Snowball Showdown** | Tap as fast as you can to roll a giant snowman, but stop when the sun comes out or your snow melts. |
+| 🧠 | **Merry Minds** | "Name a Christmas cookie." Match what everyone else says. Lonely answers score nothing. |
+| 🎨 | **Sketchy Santa** | One player draws on their phone, the drawing appears live on the TV, and everyone else races to guess. |
+| ☕ | **Cocoa Estimates** | Number questions nobody knows exactly. The closest guess wins, with a bonus for a bullseye. |
+
+The **Head Elf** (the first player to join) chooses which games to play, in what order, and the pace (Normal or Relaxed). They start and skip ahead from their phone.
+
+## How a party works
+
+1. On the TV, open `https://<your-site>/host` and click **Start a party**. Enter the host PIN if one is set.
+2. Everyone scans the QR code (or visits the site and types the 4-letter code), then picks a name and an ornament.
+3. The Head Elf picks the games and taps **Start the party**.
+4. Play! The scoreboard appears after each game and the podium at the end. Every game is saved to the **Hall of Fame**.
+
+A phone that locks or refreshes rejoins its seat automatically, score intact. Players who arrive mid-game watch until the next game starts.
+
+## Quick start (Docker)
+
+```bash
+cp .env.example .env        # set POSTGRES_PASSWORD and ADMIN_PASSWORD
+docker compose up -d        # app on :8080, Postgres in its own container
+```
+
+Then put it behind Nginx Proxy Manager with **Websockets Support** turned on. See **[docs/deployment.md](docs/deployment.md)**.
+
+Images are published to GitHub Container Registry on every push to `main`: `ghcr.io/jasonkryst/christmas2026:latest`.
+
+## Local development
+
+Requirements: .NET 10 SDK, Node 22+, Docker (for Postgres).
+
+```bash
+# 1. Database
+docker run -d --name np-dev-pg -e POSTGRES_USER=northpole -e POSTGRES_PASSWORD=northpole \
+  -e POSTGRES_DB=northpole -p 127.0.0.1:56543:5432 postgres:17-alpine
+
+# 2. API (http://localhost:5080). Dev admin login: admin / northpole-dev
+cd src/server/NorthPole.Api
+ConnectionStrings__Default="Host=127.0.0.1;Port=56543;Database=northpole;Username=northpole;Password=northpole" \
+ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 dotnet run --no-launch-profile
+
+# 3. Client (http://localhost:5173, proxies /api and /hub to the API)
+cd src/client && npm install && npm run dev
+```
+
+Tests: `dotnet test` (game rules, scoring, timers, room lifecycle, answer matching and seed content).
+
+## Project layout
+
+```
+src/
+  server/
+    NorthPole.Core/    Game engine: rooms, players, the 7 game modules, answer matching, seed content
+    NorthPole.Data/    EF Core + Postgres: entities, migrations, seeding
+    NorthPole.Api/     ASP.NET Core host: SignalR hub, 20 Hz ticker, REST + admin API, serves the SPA
+  client/              React + Vite + TypeScript (TV stage, phone controller, admin panel)
+    src/games/         One file per game: its TV view and phone view
+tests/NorthPole.Core.Tests/
+docs/                  Architecture, deployment, admin guide, adding a game, design notes
+```
+
+## Docs
+
+- [Architecture](docs/architecture.md): how rooms, snapshots and the ticker fit together
+- [Deployment](docs/deployment.md): Docker, Nginx Proxy Manager, HTTPS, backups
+- [Admin guide](docs/admin.md): logging in, editing questions, host PIN, history
+- [Adding a game](docs/adding-a-game.md): the plugin model, step by step
+- [Design decisions](docs/decisions.md): the calls made while building, and why

@@ -1,0 +1,19 @@
+import { CocoaEstimates } from './CocoaEstimates'
+import { FibbingElves } from './FibbingElves'
+import { MerryMinds } from './MerryMinds'
+import { NaughtyOrNice } from './NaughtyOrNice'
+import { ReindeerQuiz } from './ReindeerQuiz'
+import { SketchySanta } from './SketchySanta'
+import { SnowballShowdown } from './SnowballShowdown'
+import type { GameUi } from './types'
+
+/** Game id (server GameInfo.Id) → its TV and phone views. Add new games here. */
+export const GAMES: Record<string, GameUi> = {
+  'reindeer-quiz': ReindeerQuiz,
+  'naughty-or-nice': NaughtyOrNice,
+  'fibbing-elves': FibbingElves,
+  'merry-minds': MerryMinds,
+  'cocoa-estimates': CocoaEstimates,
+  'snowball-showdown': SnowballShowdown,
+  'sketchy-santa': SketchySanta,
+}

@@ -1,0 +1,112 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.SignalR;
+using NorthPole.Core.Rooms;
+
+namespace NorthPole.Api.Realtime;
+
+/// <summary>
+/// Real-time endpoint for the TV ("host") and phones ("players").
+/// Server → client messages: "state" (a full view snapshot), "events" (cues and drawing
+/// strokes, TV only) and "kicked". Client → server: the methods below.
+/// </summary>
+public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILogger<GameHub> log) : Hub
+{
+    public static string HostGroup(string code) => $"host:{code}";
+
+    public async Task<object> JoinAsHost(string code, string hostToken)
+    {
+        var room = rooms.Find(code);
+        if (room is null || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Text.Encoding.UTF8.GetBytes(room.HostToken), System.Text.Encoding.UTF8.GetBytes(hostToken ?? "")))
+            return new { ok = false, error = "That party has ended. Start a new one!" };
+
+        registry.Set(Context.ConnectionId, new ClientInfo(room.Code, ClientRole.Host, null));
+        room.HostConnections++;
+        await Groups.AddToGroupAsync(Context.ConnectionId, HostGroup(room.Code));
+        return new { ok = true, view = room.HostView(), strokes = room.QueryRound("strokes") };
+    }
+
+    public object JoinAsPlayer(string code, string? name, string? avatar, string? token)
+    {
+        var room = rooms.Find(code);
+        if (room is null) return new { ok = false, error = "No party with that code. Check the TV!" };
+        var result = room.Join(name, avatar, token);
+        if (!result.Ok) return new { ok = false, error = result.Error };
+        var player = result.Player!;
+        registry.Set(Context.ConnectionId, new ClientInfo(room.Code, ClientRole.Player, player.Id));
+        log.LogInformation("{Name} joined {Room}", player.Name, room.Code);
+        return new { ok = true, token = player.Token, playerId = player.Id, view = room.PlayerView(player.Id) };
+    }
+
+    /// <summary>In-game action (answer, vote, tap, stroke...). Fire-and-forget; results arrive via "state".</summary>
+    public void Act(string action, JsonElement data)
+    {
+        if (Me() is not { } me) return;
+        me.Room.PlayerAction(me.PlayerId, action, data);
+    }
+
+    /// <summary>Lobby/flow commands. Returns an error message, or null on success.</summary>
+    public string? Command(string command, JsonElement data)
+    {
+        if (Me() is not { } me) return "You're not in a party.";
+        var room = me.Room;
+        var id = me.PlayerId;
+        switch (command)
+        {
+            case "configure":
+                List<string>? playlist = null;
+                if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("playlist", out var pl) && pl.ValueKind == JsonValueKind.Array)
+                    playlist = pl.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToList();
+                Pace? pace = null;
+                if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("pace", out var pc) && Enum.TryParse<Pace>(pc.GetString(), true, out var p)) pace = p;
+                return room.Configure(id, playlist, pace);
+            case "start": return room.StartGame(id);
+            case "advance": return room.Advance(id);
+            case "end": return room.EndGame(id);
+            case "playAgain": return room.PlayAgain(id);
+            case "kick":
+                var target = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("playerId", out var t) && Guid.TryParse(t.GetString(), out var g) ? g : Guid.Empty;
+                return room.Kick(id, target) ? null : "Can't remove that player right now.";
+            case "rename":
+                var name = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("name", out var n) ? n.GetString() : null;
+                var avatar = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("avatar", out var a) ? a.GetString() : null;
+                return room.Rename(id, name, avatar) ? null : "You can only change that in the lobby.";
+            default: return "Unknown command.";
+        }
+    }
+
+    /// <summary>The TV's own "next" button (keyboard/remote).</summary>
+    public void HostAdvance()
+    {
+        var info = registry.Get(Context.ConnectionId);
+        if (info is not { Role: ClientRole.Host }) return;
+        rooms.Find(info.RoomCode)?.HostAdvance();
+    }
+
+    /// <summary>Full drawing for a TV that missed strokes (reconnect / tab refocus).</summary>
+    public object? GetStrokes()
+    {
+        var info = registry.Get(Context.ConnectionId);
+        return info is null ? null : rooms.Find(info.RoomCode)?.QueryRound("strokes");
+    }
+
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        var info = registry.Remove(Context.ConnectionId);
+        if (info is not null && rooms.Find(info.RoomCode) is { } room)
+        {
+            if (info.Role == ClientRole.Host) room.HostConnections = Math.Max(0, room.HostConnections - 1);
+            else if (info.PlayerId is { } pid && !registry.PlayerHasOtherConnections(pid, Context.ConnectionId))
+                room.SetConnected(pid, false);
+        }
+        return base.OnDisconnectedAsync(exception);
+    }
+
+    private (Room Room, Guid PlayerId)? Me()
+    {
+        var info = registry.Get(Context.ConnectionId);
+        if (info is not { Role: ClientRole.Player, PlayerId: { } pid }) return null;
+        var room = rooms.Find(info.RoomCode);
+        return room is null ? null : (room, pid);
+    }
+}

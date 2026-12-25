@@ -1,0 +1,45 @@
+.home { position: relative; min-height: 100dvh; }
+.home__main {
+  position: relative; z-index: 1;
+  max-width: 34rem; margin: 0 auto;
+  padding: 3rem 1.25rem 2rem;
+  display: grid; gap: 1.6rem;
+}
+.home__title { font-size: clamp(3rem, 12vw, 4.8rem); }
+.home__lede { font-size: var(--step-1); color: var(--kraft); }
+.home__join { display: grid; gap: 0.9rem; padding-left: 3rem; }
+.home__joinlabel { font-family: var(--font-display); font-weight: 800; font-size: var(--step-2); color: var(--cranberry-deep); }
+.home__join .input { background: #fff; }
+.home__host { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.home__host p { font-weight: 700; }
+.home__host .key { text-decoration: none; }
+.home__links { display: flex; gap: 1.5rem; justify-content: center; }
+
+.joinpage { position: relative; min-height: 100dvh; }
+.joinpage__main { position: relative; z-index: 1; max-width: 34rem; margin: 0 auto; padding: 1.5rem 1.25rem 2rem; display: grid; gap: 1.2rem; }
+.joinpage h1 { font-size: var(--step-4); }
+.avatar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 0.6rem; border: 0; padding: 0; margin: 0; }
+.avatar-grid legend { font-weight: 700; color: var(--kraft); margin-bottom: 0.5rem; }
+.avatar-pick { display: grid; place-items: center; padding: 0.35rem; border-radius: 50%; border: 4px solid transparent; cursor: pointer; }
+.avatar-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.avatar-pick--on { border-color: var(--gilt); }
+.avatar-pick--taken { opacity: 0.25; cursor: not-allowed; }
+.avatar-pick:has(input:focus-visible) { outline: 4px solid var(--frost); }
+
+.hostgate { position: relative; min-height: 100dvh; display: grid; place-items: center; padding: 2rem; }
+.hostgate__card { position: relative; z-index: 1; width: min(40rem, 100%); display: grid; gap: 1.4rem; text-align: center; justify-items: center; }
+.hostgate__card h1 { font-size: clamp(3rem, 6vw, 5.5rem); }
+.hostgate__card p { font-size: var(--step-1); color: var(--kraft); }
+.hostgate__card form { display: grid; gap: 1rem; width: min(24rem, 100%); }
+
+.hof { position: relative; min-height: 100dvh; }
+.hof__main { position: relative; z-index: 1; max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem; display: grid; gap: 2rem; }
+.hof__main h1 { font-size: var(--step-5); }
+.hof__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.5rem; }
+.hof__panel { background: rgb(0 0 0 / 0.2); border-radius: var(--radius-l); padding: 1.2rem 1.4rem; }
+.hof__panel h2 { font-size: var(--step-2); margin-bottom: 0.6rem; color: var(--gilt); }
+.hof__list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.hof__list li { display: flex; align-items: center; gap: 0.6rem; }
+.hof__list .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hof__game { display: grid; gap: 0.3rem; padding: 0.6rem 0; border-bottom: 1px solid rgb(255 255 255 / 0.1); }
+.hof__game:last-child { border-bottom: 0; }
