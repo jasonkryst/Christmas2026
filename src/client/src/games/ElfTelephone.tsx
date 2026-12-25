@@ -160,7 +160,7 @@ function DrawStep({ round, act }: { round: { text: string; step: number; palette
           <button key={c} role="radio" aria-checked={color === c} aria-label={c} className={`swatch${color === c ? ' swatch--on' : ''}`} style={{ background: c }} onClick={() => setColor(c)} />
         ))}
       </div>
-      <div className="row">
+      <div className="row pad-tools">
         {[6, 12, 28].map((w) => (
           <button key={w} className={`key key--small ${width === w ? 'key--gilt' : 'key--ghost'}`} onClick={() => setWidth(w)} aria-label={`Brush ${w}`}>
             <span style={{ display: 'inline-block', width: w / 1.5 + 4, height: w / 1.5 + 4, borderRadius: '50%', background: 'currentColor' }} />

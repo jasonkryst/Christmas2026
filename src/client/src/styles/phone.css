@@ -20,7 +20,8 @@
 .phone__me strong { font-family: var(--font-display); font-size: var(--step-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phone__me span { color: var(--gilt); font-weight: 700; font-size: var(--step--1); }
 .phone__code { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.15em; color: var(--kraft); }
-.phone__main { padding: 1.2rem 1rem 1.5rem; display: grid; align-content: start; gap: 1rem; }
+/* Bottom padding keeps the last button clear of the floating 💌/😀 buttons (fixed, ~3.7rem tall with their offset). */
+.phone__main { padding: 1.2rem 1rem calc(5rem + var(--safe-bottom)); display: grid; align-content: start; gap: 1rem; }
 .phone__main h1 { font-size: var(--step-3); }
 .phone__bigicon { font-size: 5rem; line-height: 1; }
 .phone__lobby { padding-top: 1rem; }
@@ -35,7 +36,7 @@
   background: var(--pine-deep);
   box-shadow: 0 -8px 20px rgb(0 0 0 / 0.25);
 }
-.phone__elfbadge { flex: 1; font-weight: 700; color: var(--gilt); }
+.phone__elfbadge { flex: 1; font-weight: 700; color: var(--gilt); white-space: nowrap; }
 
 .bignum { font-family: var(--font-display); font-weight: 800; font-size: 6rem; line-height: 1; color: var(--gilt); }
 
