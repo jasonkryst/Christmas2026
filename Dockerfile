@@ -10,7 +10,7 @@ COPY src/client/ ./
 RUN npm run build
 
 # ---------- server: restore (cached by csproj), then publish
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS server
 WORKDIR /src
 COPY global.json NorthPole.sln ./
 COPY src/server/NorthPole.Core/NorthPole.Core.csproj src/server/NorthPole.Core/
