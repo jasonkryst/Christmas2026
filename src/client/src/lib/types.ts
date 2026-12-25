@@ -32,6 +32,9 @@ interface CommonView {
   serverNow: number
   stageEndsAt: number
   pace: 'normal' | 'relaxed'
+  doubleFinale: boolean
+  /** This is the last game and it scores double. */
+  finale: boolean
   roundIndex: number
   game: GameInfo | null
   phase: string | null
