@@ -170,6 +170,8 @@
   animation: rise 0.5s backwards cubic-bezier(.2,.9,.3,1.2);
 }
 .board__row:first-child { background: rgb(242 181 58 / 0.22); }
+.board--two { grid-auto-flow: column; grid-template-columns: 1fr 1fr; column-gap: 1.2em; width: min(96em, 100%); }
+.board--two .board__row { grid-template-columns: 2em auto minmax(5em, 1fr) minmax(3em, 0.6fr) auto 4.5em; }
 .board__row .avatar { --size: 2.4em !important; }
 .board__place { font-family: var(--font-display); font-weight: 800; font-size: 1.4em; color: var(--gilt); text-align: center; }
 .board__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

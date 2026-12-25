@@ -66,19 +66,20 @@ export function HostStage({ view, query, onNext, onLeave }: Props) {
     <div ref={root} className={`tv tv--${view.stage}`}>
       <Garland players={view.players} active={answered} showScores={view.stage !== 'lobby'} />
       <main className="tv__main">
-        {view.stage === 'lobby' && <Lobby view={view} />}
-        {view.stage === 'roundintro' && <Intro view={view} />}
+        {/* Every screen shrinks to fit: a browser window with toolbars, or 10 players, never slides under the ticker. */}
+        {view.stage === 'lobby' && <FitBox min={0.5}><Lobby view={view} /></FitBox>}
+        {view.stage === 'roundintro' && <FitBox min={0.5}><Intro view={view} /></FitBox>}
         {view.stage === 'playing' && ui && (
           <section className="tv__round" aria-live="polite">
             <header className="tv__roundhead">
               <span className="tv__gamename">{view.game!.icon} {view.game!.name}{view.finale && <span className="finale-chip">×2</span>}</span>
               {view.phaseEndsAt > 0 && <Timer endsAt={view.phaseEndsAt} size={110} ticks />}
             </header>
-            <FitBox><ui.Host view={view} round={view.round} query={query} /></FitBox>
+            <FitBox min={0.5}><ui.Host view={view} round={view.round} query={query} /></FitBox>
           </section>
         )}
-        {view.stage === 'roundresults' && <Results view={view} />}
-        {view.stage === 'finished' && <Podium view={view} />}
+        {view.stage === 'roundresults' && <FitBox min={0.5}><Results view={view} /></FitBox>}
+        {view.stage === 'finished' && <FitBox min={0.5}><Podium view={view} /></FitBox>}
       </main>
       <NewsTicker view={view} hidden={!tickerVisible(view)} />
       <TvFooter view={view} onLeave={onLeave} />
@@ -170,7 +171,8 @@ function Results({ view }: { view: HostView }) {
 export function Scoreboard({ players }: { players: HostPlayer[] }) {
   const max = Math.max(1, ...players.map((p) => p.score))
   return (
-    <ol className="board">
+    // More than 6 players: two columns (1–5 left, 6–10 right) so everyone fits on the TV.
+    <ol className={`board${players.length > 6 ? ' board--two' : ''}`} style={players.length > 6 ? { gridTemplateRows: `repeat(${Math.ceil(players.length / 2)}, auto)` } : undefined}>
       {players.map((p, i) => (
         <li key={p.id} className="board__row" style={{ animationDelay: `${i * 70}ms` }}>
           <span className="board__place">{i + 1}</span>
