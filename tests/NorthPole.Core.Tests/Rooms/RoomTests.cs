@@ -1,0 +1,144 @@
+using NorthPole.Core.Rooms;
+using NorthPole.Core.Tests.Support;
+
+namespace NorthPole.Core.Tests.Rooms;
+
+public class RoomTests
+{
+    [Fact]
+    public void Room_Join_RejectsWhenFull()
+    {
+        var h = new Harness();
+        for (var i = 0; i < Room.MaxPlayers; i++) Assert.True(h.Room.Join($"Elf{i}", null).Ok);
+        var eleventh = h.Room.Join("Late Larry", null);
+        Assert.False(eleventh.Ok);
+        Assert.Contains("full", eleventh.Error);
+    }
+
+    [Fact]
+    public void Room_Join_DuplicateName_GetsSuffix()
+    {
+        var h = new Harness().WithPlayers("Mia", "mia", "MIA");
+        Assert.Equal(["Mia", "mia 2", "MIA 3"], h.Players.Select(p => p.Name));
+    }
+
+    [Fact]
+    public void Room_Join_RequiresName_AndTrimsLongNames()
+    {
+        var h = new Harness();
+        Assert.False(h.Room.Join("   ", null).Ok);
+        var p = h.Room.Join("Bartholomew the Magnificent", null).Player!;
+        Assert.True(p.Name.Length <= Room.MaxNameLength);
+    }
+
+    [Fact]
+    public void Room_Join_AvatarsAreUnique()
+    {
+        var h = new Harness();
+        var a = h.Room.Join("A", "penguin").Player!;
+        var b = h.Room.Join("B", "penguin").Player!;
+        Assert.Equal("penguin", a.Avatar);
+        Assert.NotEqual("penguin", b.Avatar);
+    }
+
+    [Fact]
+    public void Room_Rejoin_WithToken_KeepsScore()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy");
+        var ann = h.P("Ann");
+        ann.Score = 1200;
+        h.Room.SetConnected(ann.Id, false);
+        var again = h.Room.Join("Whatever", null, ann.Token);
+        Assert.True(again.Ok);
+        Assert.Same(ann, again.Player);
+        Assert.Equal(1200, again.Player!.Score);
+        Assert.True(again.Player.Connected);
+        Assert.Equal(3, h.Room.Players.Count);
+    }
+
+    [Fact]
+    public void Room_HeadElf_TransfersOnLeave()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy");
+        Assert.Equal(h.P("Ann").Id, h.Room.HeadElfId);
+        h.Room.SetConnected(h.P("Ann").Id, false);
+        Assert.Equal(h.P("Ben").Id, h.Room.HeadElfId);
+        h.Room.SetConnected(h.P("Ann").Id, true);
+        Assert.Equal(h.P("Ann").Id, h.Room.HeadElfId);
+    }
+
+    [Fact]
+    public void Room_OnlyHeadElf_CanStart()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben");
+        Assert.NotNull(h.Room.StartGame(h.P("Ben").Id));
+        Assert.Null(h.Room.StartGame(h.P("Ann").Id));
+        Assert.Equal(RoomStage.RoundIntro, h.Room.Stage);
+    }
+
+    [Fact]
+    public void Room_FullParty_RunsToFinish_OnTimersAlone()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy");
+        Assert.Null(h.Room.StartGame(h.P("Ann").Id));
+        for (var i = 0; i < 60 * 60 * 10 && h.Room.Stage != RoomStage.Finished; i++) { h.Clock.Advance(0.1); h.Room.Tick(); }
+        Assert.Equal(RoomStage.Finished, h.Room.Stage);
+        Assert.Equal(1, h.Observer.GamesEnded);
+    }
+
+    [Fact]
+    public void Room_PlayAgain_ResetsScoresAndGameId()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy");
+        h.StartGame("reindeer-quiz");
+        h.P("Ann").Score = 999;
+        Assert.Null(h.Room.EndGame(h.P("Ann").Id));
+        var oldGame = h.Room.GameId;
+        Assert.Null(h.Room.PlayAgain(h.P("Ann").Id));
+        Assert.Equal(RoomStage.Lobby, h.Room.Stage);
+        Assert.NotEqual(oldGame, h.Room.GameId);
+        Assert.All(h.Room.Players, p => Assert.Equal(0, p.Score));
+    }
+
+    [Fact]
+    public void Room_LateJoiner_SpectatesCurrentRound()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy");
+        h.StartGame("reindeer-quiz");
+        var late = h.Room.Join("Dee", null).Player!;
+        var view = System.Text.Json.JsonSerializer.SerializeToElement(h.Room.PlayerView(late.Id), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.True(view.GetProperty("spectating").GetBoolean());
+    }
+
+    [Fact]
+    public void Room_Snapshot_OnlyWhenDirty()
+    {
+        var h = new Harness().WithPlayers("Ann");
+        Assert.NotNull(h.Room.TakeSnapshot());
+        Assert.Null(h.Room.TakeSnapshot());
+        h.Room.Join("Ben", null);
+        Assert.NotNull(h.Room.TakeSnapshot());
+    }
+
+    [Fact]
+    public void ContentProvider_FallsBackWhenEmpty()
+    {
+        // EmptyContent has nothing, so every game must fall back to built-in seed content.
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy");
+        h.StartGame("reindeer-quiz");
+        Assert.Equal("question", h.Phase);
+        Assert.False(string.IsNullOrEmpty(h.HostRound().GetProperty("prompt").GetString()));
+    }
+
+    [Fact]
+    public void RoomManager_Codes_AreFourLettersWithoutIorO()
+    {
+        var mgr = new RoomManager(NorthPole.Core.Games.GameCatalog.CreateDefault(), new FakeClock(), new EmptyContent(), NullRoomObserver.Instance);
+        for (var i = 0; i < 200; i++)
+        {
+            var code = mgr.Create().Code;
+            Assert.Matches("^[A-HJ-NP-Z]{4}$", code);
+        }
+        Assert.NotNull(mgr.Find(mgr.Rooms.First().Code.ToLowerInvariant()));
+    }
+}

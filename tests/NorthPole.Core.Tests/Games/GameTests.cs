@@ -1,0 +1,307 @@
+using System.Globalization;
+using NorthPole.Core.Content;
+using NorthPole.Core.Games.CocoaEstimates;
+using NorthPole.Core.Games.FibbingElves;
+using NorthPole.Core.Games.MerryMinds;
+using NorthPole.Core.Games.NaughtyOrNice;
+using NorthPole.Core.Games.ReindeerQuiz;
+using NorthPole.Core.Games.SketchySanta;
+using NorthPole.Core.Games.SnowballShowdown;
+using NorthPole.Core.Rooms;
+using NorthPole.Core.Tests.Support;
+
+namespace NorthPole.Core.Tests.Games;
+
+public class ReindeerQuizTests
+{
+    private static ContentItem Q(string prompt, string answer) =>
+        new(Guid.NewGuid(), ReindeerQuizGame.GameId, prompt, answer, ["W1", "W2", "W3"], null, []);
+
+    [Fact]
+    public void Quiz_FastCorrectAnswer_ScoresMoreThanSlow()
+    {
+        var content = new ListContent(Enumerable.Range(0, 7).Select(i => Q($"Q{i}", "RIGHT")).ToArray());
+        var h = new Harness(content).WithPlayers("Fast", "Slow", "Wrong").StartGame(ReindeerQuizGame.GameId);
+        var choices = h.HostRound().GetProperty("choices").EnumerateArray().Select(c => c.GetString()).ToList();
+        var right = choices.IndexOf("RIGHT");
+        var wrong = (right + 1) % 4;
+
+        h.Wait(1); h.Act(h.P("Fast"), "answer", new { choice = right });
+        h.Wait(8); h.Act(h.P("Slow"), "answer", new { choice = right });
+        h.Act(h.P("Wrong"), "answer", new { choice = wrong }); // all answered → reveal now
+
+        Assert.Equal("reveal", h.Phase);
+        Assert.True(h.P("Fast").Score > h.P("Slow").Score);
+        Assert.True(h.P("Slow").Score >= ReindeerQuizGame.BasePoints);
+        Assert.Equal(0, h.P("Wrong").Score);
+    }
+
+    [Fact]
+    public void Quiz_AdvancesOnDeadline()
+    {
+        var h = new Harness().WithPlayers("A", "B").StartGame(ReindeerQuizGame.GameId);
+        Assert.Equal("question", h.Phase);
+        h.Wait(ReindeerQuizGame.QuestionSeconds + 0.5);
+        Assert.Equal("reveal", h.Phase);
+        h.Wait(ReindeerQuizGame.RevealSeconds + 0.5);
+        Assert.Equal("question", h.Phase);
+        Assert.Equal(1, h.HostRound().GetProperty("index").GetInt32());
+    }
+
+    [Fact]
+    public void Quiz_CannotChangeAnswer()
+    {
+        var content = new ListContent(Q("Q", "RIGHT"));
+        var h = new Harness(content).WithPlayers("A", "B").StartGame(ReindeerQuizGame.GameId);
+        var choices = h.HostRound().GetProperty("choices").EnumerateArray().Select(c => c.GetString()).ToList();
+        var right = choices.IndexOf("RIGHT");
+        h.Act(h.P("A"), "answer", new { choice = (right + 1) % 4 });
+        h.Act(h.P("A"), "answer", new { choice = right });
+        h.Act(h.P("B"), "answer", new { choice = 99 }); // invalid: ignored
+        h.Wait(ReindeerQuizGame.QuestionSeconds + 0.5);
+        Assert.Equal(0, h.P("A").Score);
+    }
+}
+
+public class NaughtyOrNiceTests
+{
+    [Fact]
+    public void Naughty_MajorityVoters_Score_AndCannotVoteSelf()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy", "Dee").StartGame(NaughtyOrNiceGame.GameId);
+        h.Act(h.P("Ann"), "vote", new { playerId = h.P("Ann").Id }); // self: ignored
+        h.Act(h.P("Ann"), "vote", new { playerId = h.P("Ben").Id });
+        h.Act(h.P("Cy"), "vote", new { playerId = h.P("Ben").Id });
+        h.Act(h.P("Dee"), "vote", new { playerId = h.P("Ben").Id });
+        h.Act(h.P("Ben"), "vote", new { playerId = h.P("Cy").Id });
+        Assert.Equal("reveal", h.Phase);
+        Assert.Equal(NaughtyOrNiceGame.MajorityPoints, h.P("Ann").Score);
+        Assert.Equal(NaughtyOrNiceGame.MajorityPoints, h.P("Dee").Score);
+        Assert.Equal(NaughtyOrNiceGame.StarPoints, h.P("Ben").Score);
+        Assert.Equal(NaughtyOrNiceGame.MajorityPoints, h.P("Cy").Score);
+    }
+
+    [Fact]
+    public void Naughty_AdvancesOnDeadline()
+    {
+        var h = new Harness().WithPlayers("Ann", "Ben", "Cy").StartGame(NaughtyOrNiceGame.GameId);
+        h.Wait(NaughtyOrNiceGame.VoteSeconds + 0.5);
+        Assert.Equal("reveal", h.Phase);
+    }
+}
+
+public class FibbingElvesTests
+{
+    private static ListContent Fact() => new(Enumerable.Range(0, 3).Select(i =>
+        new ContentItem(Guid.NewGuid(), FibbingElvesGame.GameId, $"In Norway people hide their ___ ({i})", "Brooms", ["Shoes", "Spoons", "Socks"], null, [])).ToArray());
+
+    [Fact]
+    public void Fib_TruthIsRejected()
+    {
+        var h = new Harness(Fact()).WithPlayers("Ann", "Ben", "Cy").StartGame(FibbingElvesGame.GameId);
+        h.Act(h.P("Ann"), "fib", new { text = "broom" });
+        Assert.False(string.IsNullOrEmpty(h.PlayerRound(h.P("Ann")).GetProperty("error").GetString()));
+        Assert.Equal("write", h.Phase);
+    }
+
+    [Fact]
+    public void Fib_FoolingAndFindingTruth_Score()
+    {
+        var h = new Harness(Fact()).WithPlayers("Ann", "Ben", "Cy").StartGame(FibbingElvesGame.GameId);
+        h.Act(h.P("Ann"), "fib", new { text = "Rubber chickens" });
+        h.Act(h.P("Ben"), "fib", new { text = "Toothbrushes" });
+        h.Act(h.P("Cy"), "fib", new { text = "Hamsters" });
+        Assert.Equal("pick", h.Phase);
+
+        int OptionId(string text) => h.HostRound().GetProperty("options").EnumerateArray()
+            .First(o => o.GetProperty("text").GetString() == text).GetProperty("id").GetInt32();
+
+        // Ann can't pick her own fib.
+        Assert.DoesNotContain(h.PlayerRound(h.P("Ann")).GetProperty("options").EnumerateArray(), o => o.GetProperty("text").GetString() == "Rubber chickens");
+
+        h.Act(h.P("Ann"), "pick", new { option = OptionId("Brooms") });
+        h.Act(h.P("Ben"), "pick", new { option = OptionId("Rubber chickens") });
+        h.Act(h.P("Cy"), "pick", new { option = OptionId("Rubber chickens") });
+        Assert.Equal("reveal", h.Phase);
+        Assert.Equal(FibbingElvesGame.TruthPoints + 2 * FibbingElvesGame.FoolPoints, h.P("Ann").Score);
+        Assert.Equal(0, h.P("Ben").Score);
+    }
+
+    [Fact]
+    public void Fib_PadsOptionsWithHouseFibs_WhenFewPlayersWrite()
+    {
+        var h = new Harness(Fact()).WithPlayers("Ann", "Ben").StartGame(FibbingElvesGame.GameId);
+        h.Wait(FibbingElvesGame.WriteSeconds + 0.5);
+        Assert.Equal("pick", h.Phase);
+        Assert.True(h.HostRound().GetProperty("options").GetArrayLength() >= FibbingElvesGame.MinOptions);
+    }
+}
+
+public class MerryMindsTests
+{
+    [Fact]
+    public void Merry_GroupsSimilarAnswers()
+    {
+        var a = Guid.NewGuid(); var b = Guid.NewGuid(); var c = Guid.NewGuid(); var d = Guid.NewGuid();
+        var groups = MerryMindsGame.GroupAnswers(new Dictionary<Guid, string>
+        {
+            [a] = "Gingerbread", [b] = "gingerbred", [c] = "Sugar cookies", [d] = "sugar cookie",
+        });
+        Assert.Equal(2, groups.Count);
+        Assert.All(groups, g => Assert.Equal(2, g.Members.Count));
+    }
+
+    [Fact]
+    public void Merry_HerdScoresMost_LonelyScoresNothing()
+    {
+        var h = new Harness().WithPlayers("A", "B", "C", "D", "E", "F").StartGame(MerryMindsGame.GameId);
+        h.Act(h.P("A"), "answer", new { text = "Rudolph" });
+        h.Act(h.P("B"), "answer", new { text = "rudolph" });
+        h.Act(h.P("C"), "answer", new { text = "Rudolf" });
+        h.Act(h.P("D"), "answer", new { text = "Dasher" });
+        h.Act(h.P("E"), "answer", new { text = "Dasher!" });
+        h.Act(h.P("F"), "answer", new { text = "Blitzen" });
+        Assert.Equal("reveal", h.Phase);
+        Assert.Equal(MerryMindsGame.HerdPoints, h.P("A").Score);
+        Assert.Equal(MerryMindsGame.HerdPoints, h.P("C").Score);
+        Assert.Equal(MerryMindsGame.PackPoints, h.P("D").Score);
+        Assert.Equal(0, h.P("F").Score);
+    }
+}
+
+public class CocoaEstimatesTests
+{
+    [Fact]
+    public void Cocoa_ClosestWins_BullseyeBonus_TiesShare()
+    {
+        var content = new ListContent(Enumerable.Range(0, 4).Select(i =>
+            new ContentItem(Guid.NewGuid(), CocoaEstimatesGame.GameId, $"Q{i}", "100", [], null, [])).ToArray());
+        var h = new Harness(content).WithPlayers("Exact", "Near", "Tie", "Far").StartGame(CocoaEstimatesGame.GameId);
+        h.Act(h.P("Exact"), "guess", new { value = 100 });
+        h.Act(h.P("Near"), "guess", new { value = 105 });
+        h.Act(h.P("Tie"), "guess", new { value = 95 });
+        h.Act(h.P("Far"), "guess", new { value = "5000" });
+        Assert.Equal("reveal", h.Phase);
+        Assert.Equal(500 + 100 + 250, h.P("Exact").Score);
+        Assert.Equal(300 + 100, h.P("Near").Score);
+        Assert.Equal(300 + 100, h.P("Tie").Score);
+        Assert.Equal(0, h.P("Far").Score);
+    }
+
+    [Fact]
+    public void Cocoa_RejectsNonsense()
+    {
+        var h = new Harness().WithPlayers("A", "B").StartGame(CocoaEstimatesGame.GameId);
+        h.Act(h.P("A"), "guess", new { value = "lots" });
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, h.PlayerRound(h.P("A")).GetProperty("myGuess").ValueKind);
+    }
+}
+
+public class SnowballShowdownTests
+{
+    [Fact]
+    public void Snowball_RateLimitsAutoClickers()
+    {
+        var h = new Harness().WithPlayers("Human", "Bot").StartGame(SnowballShowdownGame.GameId);
+        h.Wait(SnowballShowdownGame.CountdownSeconds + 0.1);
+        Assert.Equal("roll", h.Phase);
+        for (var i = 0; i < 10; i++)
+        {
+            h.Act(h.P("Bot"), "tap", new { n = 30 });
+            h.Act(h.P("Human"), "tap", new { n = 1 });
+            h.Wait(0.1);
+        }
+        var bot = h.HostRound().GetProperty("lanes").EnumerateArray().First(l => l.GetProperty("player").GetProperty("name").GetString() == "Bot").GetProperty("size").GetInt32();
+        // ~1 second of play: burst (20) + 15/s refill — nowhere near 300.
+        Assert.InRange(bot, 1, (int)(SnowballShowdownGame.BurstCapacity + SnowballShowdownGame.TapsPerSecond * 1.2));
+    }
+
+    [Fact]
+    public void Snowball_ThreeHeats_ThenFinishes()
+    {
+        var h = new Harness().WithPlayers("A", "B").StartGame(SnowballShowdownGame.GameId);
+        var perHeat = SnowballShowdownGame.CountdownSeconds + SnowballShowdownGame.RollSeconds + SnowballShowdownGame.HeatResultSeconds;
+        for (var i = 0; i < SnowballShowdownGame.Heats * perHeat * 10 + 50 && h.Room.Stage == RoomStage.Playing; i++)
+        {
+            if (h.Phase == "roll") h.Act(h.P("A"), "tap", new { n = 1 });
+            h.Wait(0.1);
+        }
+        Assert.Equal(RoomStage.RoundResults, h.Room.Stage);
+        Assert.True(h.P("A").Score > h.P("B").Score);
+    }
+}
+
+public class SketchySantaTests
+{
+    private static ListContent Words() => new(Enumerable.Range(0, 10).Select(i =>
+        new ContentItem(Guid.NewGuid(), SketchySantaGame.GameId, "Snowman", null, ["Frosty"], null, [])).ToArray());
+
+    [Fact]
+    public void Sketchy_CorrectGuess_ScoresGuesserAndArtist()
+    {
+        var h = new Harness(Words()).WithPlayers("A", "B", "C").StartGame(SketchySantaGame.GameId);
+        var artistName = h.HostRound().GetProperty("artist").GetProperty("name").GetString()!;
+        var artist = h.P(artistName);
+        var guessers = h.Players.Where(p => p != artist).ToList();
+        h.Act(artist, "choose", new { index = 0 });
+        Assert.Equal("draw", h.Phase);
+
+        h.Act(artist, "stroke", new { id = 1, c = "#d62828", w = 8, p = new[] { 10, 10, 20, 20 } });
+        Assert.Equal(1, h.HostRound().GetProperty("strokeCount").GetInt32());
+
+        h.Act(guessers[0], "guess", new { text = "snow man" });
+        Assert.True(guessers[0].Score > 0);
+        Assert.Equal(SketchySantaGame.ArtistPerGuess, artist.Score);
+        h.Wait(1);
+        h.Act(guessers[1], "guess", new { text = "frosty" });
+        Assert.Equal("reveal", h.Phase); // everyone solved → early reveal
+        Assert.True(guessers[0].Score > guessers[1].Score); // first + faster
+    }
+
+    [Fact]
+    public void Sketchy_ArtistCannotGuess_AndBadStrokesIgnored()
+    {
+        var h = new Harness(Words()).WithPlayers("A", "B").StartGame(SketchySantaGame.GameId);
+        var artist = h.P(h.HostRound().GetProperty("artist").GetProperty("name").GetString()!);
+        h.Wait(SketchySantaGame.ChooseSeconds + 0.5); // auto-choose
+        Assert.Equal("draw", h.Phase);
+        h.Act(artist, "guess", new { text = "snowman" });
+        Assert.Equal(0, artist.Score);
+        h.Act(artist, "stroke", new { id = 1, c = "javascript:alert(1)", w = 999, p = new[] { 1, 2 } });
+        var strokes = (System.Collections.IEnumerable)h.Room.QueryRound("strokes")!;
+        Assert.Single(strokes.Cast<object>());
+    }
+}
+
+public class SeedContentTests
+{
+    [Fact]
+    public void Seed_EveryGameHasContent()
+    {
+        foreach (var info in NorthPole.Core.Games.GameCatalog.CreateDefault().All.Where(g => g.Id != SnowballShowdownGame.GameId))
+            Assert.True(SeedContent.For(info.Id).Count >= 10, $"{info.Id} needs seed content");
+    }
+
+    [Fact]
+    public void Seed_QuizItemsHaveThreeWrongAnswers() =>
+        Assert.All(SeedContent.For(ReindeerQuizGame.GameId), q =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(q.Answer));
+            Assert.True(q.Alternates.Count >= 3, q.Prompt);
+            Assert.DoesNotContain(q.Answer, q.Alternates);
+        });
+
+    [Fact]
+    public void Seed_FibsHaveBlankAndAnswer() =>
+        Assert.All(SeedContent.For(FibbingElvesGame.GameId), f =>
+        {
+            Assert.Contains("___", f.Prompt);
+            Assert.False(string.IsNullOrWhiteSpace(f.Answer));
+            Assert.True(f.Alternates.Count >= 2, f.Prompt);
+        });
+
+    [Fact]
+    public void Seed_EstimatesAreNumbers() =>
+        Assert.All(SeedContent.For(CocoaEstimatesGame.GameId), q =>
+            Assert.True(double.TryParse(q.Answer, NumberStyles.Float, CultureInfo.InvariantCulture, out _), q.Prompt));
+}
