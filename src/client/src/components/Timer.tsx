@@ -1,13 +1,13 @@
-import { useEffect, useRef } from 'react'
-import { useCountdown } from '../lib/clock'
+import { useEffect, useRef, useState } from 'react'
+import { serverTime, useCountdown } from '../lib/clock'
 import { playCue } from '../lib/sound'
 
 /** Ring countdown to a server timestamp. With `ticks`, the TV clicks for the last 5 seconds. */
 export function Timer({ endsAt, total, size = 96, ticks = false }: { endsAt: number; total?: number; size?: number; ticks?: boolean }) {
   const left = useCountdown(endsAt)
-  const startRef = useRef<{ endsAt: number; total: number } | null>(null)
-  if (!startRef.current || startRef.current.endsAt !== endsAt) startRef.current = { endsAt, total: total ?? Math.max(left, 1) }
-  const span = startRef.current.total
+  // Remember the full span the first time we see each deadline, so the ring drains from full.
+  const [span, setSpan] = useState({ endsAt, total: total ?? Math.max(left, 1) })
+  if (span.endsAt !== endsAt) setSpan({ endsAt, total: total ?? Math.max((endsAt - serverTime()) / 1000, 1) })
   const secs = Math.ceil(left)
   const lastTick = useRef(-1)
 
@@ -18,7 +18,7 @@ export function Timer({ endsAt, total, size = 96, ticks = false }: { endsAt: num
   if (!endsAt) return null
   const r = size / 2 - 8
   const c = 2 * Math.PI * r
-  const frac = Math.max(0, Math.min(1, left / span))
+  const frac = Math.max(0, Math.min(1, left / span.total))
   const urgent = left <= 5
   return (
     <div className={`timer${urgent ? ' timer--urgent' : ''}`} role="timer" aria-label={`${secs} seconds left`}>

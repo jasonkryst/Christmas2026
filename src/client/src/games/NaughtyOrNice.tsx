@@ -12,7 +12,7 @@ function Host({ view, round }: HostGameProps) {
   return (
     <div className="stagecol">
       <Counter index={round.index} total={round.total} label="Entry" />
-      <div className={`scroll scroll--${round.theme}`}>
+      <div className={`scroll scroll--${round.theme}${revealing ? ' scroll--compact' : ''}`}>
         <p className="scroll__title">{round.theme === 'naughty' ? "Santa's Naughty List" : "Santa's Nice List"}</p>
         <p className="scroll__prompt">{round.prompt}</p>
       </div>

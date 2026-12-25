@@ -37,8 +37,11 @@
 .scroll--naughty .scroll__title { color: var(--cranberry); }
 .scroll__prompt { font-size: 2.4em; font-weight: 700; line-height: 1.2; }
 .tally { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5em; width: min(52em, 100%); }
-.tally__row { display: grid; grid-template-columns: auto 10em 1fr auto; align-items: center; gap: 0.8em; padding: 0.4em 0.8em; border-radius: var(--radius-m); background: rgb(0 0 0 / 0.22); font-size: 1.2em; animation: rise 0.5s backwards; }
-.tally__row .avatar { --size: 2.4em !important; }
+.tally__row { display: grid; grid-template-columns: auto 10em 1fr auto; align-items: center; gap: 0.8em; padding: 0.2em 0.8em; border-radius: var(--radius-m); background: rgb(0 0 0 / 0.22); font-size: 1.2em; animation: rise 0.5s backwards; }
+.tally__row .avatar { --size: 2em !important; }
+.scroll--compact { padding: 0.6em 1.6em; }
+.scroll--compact .scroll__prompt { font-size: 1.6em; }
+.tally { gap: 0.35em; }
 .tally__row--top { background: rgb(242 181 58 / 0.25); box-shadow: inset 0 0 0 0.12em var(--gilt); }
 .tally__name { font-weight: 700; }
 .tally__bar { height: 0.8em; border-radius: 999px; background: rgb(0 0 0 / 0.25); overflow: hidden; }
@@ -92,7 +95,7 @@
 .lanes { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; align-items: flex-end; gap: 1em; width: 100%; height: 100%; }
 .lane { display: grid; justify-items: center; gap: 0.2em; flex: 1; max-width: 9em; }
 .lane .avatar { --size: 2.2em !important; }
-.snowman { width: 100%; height: 14em; transition: transform 0.15s; }
+.snowman { width: 100%; height: 18em; transition: transform 0.15s; }
 .snowman circle { transition: r 0.12s ease-out, cy 0.12s ease-out; }
 .snowman--melt { animation: wobble 0.4s ease-in-out infinite alternate; }
 @keyframes wobble { to { transform: scaleY(0.96) scaleX(1.03); } }
@@ -127,7 +130,7 @@
 .sketch__word strong { color: var(--gilt); }
 .easel {
   display: block;
-  width: min(62vh, 44vw);
+  width: min(52vh, 40vw);
   aspect-ratio: 1;
   border-radius: var(--radius-m);
   background: #fffdf7;

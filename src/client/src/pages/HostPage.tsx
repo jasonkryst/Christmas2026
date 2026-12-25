@@ -1,5 +1,5 @@
 import type { HubConnection } from '@microsoft/signalr'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ConnectionPill } from '../components/ConnectionPill'
 import { Snowfall } from '../components/Snowfall'
 import { HostStage } from '../host/HostStage'
@@ -96,8 +96,8 @@ function HostLive({ host, onGone }: { host: SavedHost; onGone: (msg: string) => 
 
   // Chime when someone new hangs their ornament.
   const count = view?.players.length ?? 0
-  const [lastCount, setLastCount] = useState(count)
-  useEffect(() => { if (count > lastCount) playCue('join'); setLastCount(count) }, [count, lastCount])
+  const lastCount = useRef(count)
+  useEffect(() => { if (count > lastCount.current) playCue('join'); lastCount.current = count }, [count])
 
   return (
     <>

@@ -23,7 +23,7 @@ RUN dotnet publish src/server/NorthPole.Api/NorthPole.Api.csproj -c Release -o /
 # ---------- runtime
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
-ENV ASPNETCORE_URLS=http://+:8080 \
+ENV ASPNETCORE_HTTP_PORTS=8080 \
     ASPNETCORE_ENVIRONMENT=Production \
     DataProtection__KeysPath=/app/keys \
     DOTNET_gcServer=0
