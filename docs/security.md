@@ -23,6 +23,10 @@ A review of the whole app against the OWASP Top 10 (2021), plus a dependency aud
 - **A10 Server-Side Request Forgery.** The server makes no outbound requests.
 - **Container.** The image runs as the non-root `app` user. Postgres is not published to the host. Compose refuses to start without `POSTGRES_PASSWORD`.
 
+## Google Analytics (optional, added 2026-12-25)
+
+Off unless `GA_MEASUREMENT_ID` is set. When it's on, the CSP adds only Google's documented GA4 hosts: `https://*.googletagmanager.com` for scripts, and `*.google-analytics.com`, `*.analytics.google.com` and `*.googletagmanager.com` for connections and images. The ID must match `^G-[A-Z0-9]{4,20}$` on the server and again on the client before it's used in a script URL. Page paths are scrubbed so room codes never reach Google, and no names or typed text are sent. The snippet is set up from the app's own bundle, not an inline script, so `script-src` still needs no `'unsafe-inline'`.
+
 ## Recommendations (not code changes)
 
 1. **Use a host PIN of 6 or more characters.** Even rate-limited (10 tries per minute per IP), a 3-digit PIN falls in under two hours.

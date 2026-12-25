@@ -23,6 +23,10 @@ var builder = WebApplication.CreateBuilder(args);
 // ---------------------------------------------------------------- configuration
 builder.Services.Configure<PartyOptions>(builder.Configuration.GetSection("Party"));
 builder.Services.Configure<AdminBootstrapOptions>(builder.Configuration.GetSection("Admin"));
+builder.Services.Configure<AnalyticsOptions>(builder.Configuration.GetSection("Analytics"));
+var analyticsId = builder.Configuration.GetSection("Analytics").Get<AnalyticsOptions>()?.ValidMeasurementId;
+if (!string.IsNullOrWhiteSpace(builder.Configuration["Analytics:GoogleMeasurementId"]) && analyticsId is null)
+    Console.WriteLine("Analytics: GA_MEASUREMENT_ID doesn't look like a GA4 ID (G-XXXXXXX); analytics is off.");
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Host=localhost;Port=5432;Database=northpole;Username=northpole;Password=northpole";
@@ -101,7 +105,7 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
-app.Use(SecurityHeaders);
+app.Use((ctx, next) => SecurityHeaders(ctx, next, analyticsId is not null));
 await app.InitializeDatabaseAsync();
 
 app.UseDefaultFiles();
@@ -132,8 +136,9 @@ public partial class Program
     /// <summary>
     /// Browser hardening on every response. The CSP allows only this site's own scripts, styles,
     /// fonts and WebSocket; inline styles are allowed because React sets some style attributes.
+    /// With Google Analytics configured, Google's tag script and its collection endpoints are allowed too.
     /// </summary>
-    internal static Task SecurityHeaders(HttpContext ctx, Func<Task> next)
+    internal static Task SecurityHeaders(HttpContext ctx, Func<Task> next, bool analytics = false)
     {
         var h = ctx.Response.Headers;
         // Only host-name characters, so an odd Host header can't add CSP directives.
@@ -143,9 +148,14 @@ public partial class Program
         h["Referrer-Policy"] = "same-origin";
         h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
         h["Cross-Origin-Opener-Policy"] = "same-origin";
+        // Google's documented GA4 CSP: the tag loads from googletagmanager.com and sends hits to
+        // the (regional) google-analytics.com / analytics.google.com collectors.
+        var gaScript = analytics ? " https://*.googletagmanager.com" : "";
+        var gaConnect = analytics ? " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com" : "";
+        var gaImg = analytics ? " https://*.google-analytics.com https://*.googletagmanager.com" : "";
         h["Content-Security-Policy"] =
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
-            $"font-src 'self' data:; connect-src 'self' wss://{host} ws://{host}; media-src 'self' blob: data:; " +
+            $"default-src 'self'; script-src 'self'{gaScript}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:{gaImg}; " +
+            $"font-src 'self' data:; connect-src 'self' wss://{host} ws://{host}{gaConnect}; media-src 'self' blob: data:; " +
             "object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self'; frame-ancestors 'self'";
         return next();
     }

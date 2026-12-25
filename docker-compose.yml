@@ -17,6 +17,7 @@ services:
       Admin__Username: ${ADMIN_USERNAME:-admin}
       Admin__Password: ${ADMIN_PASSWORD:-}
       Party__HostPin: ${HOST_PIN:-}
+      Analytics__GoogleMeasurementId: ${GA_MEASUREMENT_ID:-}
       TZ: ${TZ:-America/Chicago}
     ports:
       - "${APP_PORT:-8080}:8080"
