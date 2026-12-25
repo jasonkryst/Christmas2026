@@ -16,6 +16,18 @@ public class RoomTests
     }
 
     [Fact]
+    public void Room_Configure_ReorderingEveryGameKeepsThemAll()
+    {
+        // The default playlist is every game; reordering it must not silently drop the last ones.
+        var h = new Harness().WithPlayers("Head");
+        var all = h.Room.Playlist.ToList();
+        Assert.True(all.Count <= Room.MaxRounds, "MaxRounds must stay above the number of games");
+        var reordered = all.Skip(1).Append(all[0]).ToList(); // move the first game to the end
+        Assert.Null(h.Room.Configure(h.P("Head").Id, reordered, null));
+        Assert.Equal(reordered, h.Room.Playlist);
+    }
+
+    [Fact]
     public void Room_Join_DuplicateName_GetsSuffix()
     {
         var h = new Harness().WithPlayers("Mia", "mia", "MIA");
