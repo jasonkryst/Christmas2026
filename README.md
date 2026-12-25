@@ -18,10 +18,13 @@ Built for Christmas Day 2026, and designed to grow in future years.
 | 🛷 | **Sleigh Sort** | Tap four things into the right order ("Christmas films, oldest first"). A perfect sleigh earns a speed bonus. |
 | 🎁 | **Chimney Drop** | A present slides over the rooftop. Tap DROP to land it in the chimney. Each house is faster than the last. |
 | 🤫 | **Secret Santa** | Everyone secretly answers a question about themselves, then the room guesses who wrote each answer. |
+| 🕵️ | **Odd Elf Out** | Everyone gets the same secret word, except one elf who gets a similar one (and doesn't know it). Give a one-word clue, then vote out the odd elf. |
+| 💸 | **Gift Auction** | Bid secretly with 1,000 North Pole bucks on wrapped mystery gifts. Treasure or coal? Leftover bucks become points. |
 
 **Between and around the games:**
 - **😀 Reactions:** tap an emoji on your phone and it floats up the TV with your ornament.
 - **💌 Holiday Notes:** send a note to one person (it pops up on their phone) or to everyone (it runs on the TV ticker), with your name or anonymously as a Secret Santa.
+- **🔥 Double-points finale:** the last game scores double (the Head Elf can turn this off).
 - **📰 North Pole News:** a TV ticker with live headlines (new leaders, big climbs, biggest haul), standings, notes and fun facts. It hides while people are answering.
 
 The **Head Elf** (the first player to join) chooses which games to play, in what order, and the pace (Normal or Relaxed). They start and skip ahead from their phone.
