@@ -2,7 +2,7 @@
 # One image: the .NET API serves the built React app. Postgres runs as its own container.
 
 # ---------- client: build the React app
-FROM node:24-alpine AS client
+FROM node:26-alpine AS client
 WORKDIR /client
 COPY src/client/package.json src/client/package-lock.json ./
 RUN npm ci --no-audit --no-fund
