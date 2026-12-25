@@ -15,6 +15,14 @@ Built for Christmas Day 2026, and designed to grow in future years.
 | 🧠 | **Merry Minds** | "Name a Christmas cookie." Match what everyone else says. Lonely answers score nothing. |
 | 🎨 | **Sketchy Santa** | One player draws on their phone, the drawing appears live on the TV, and everyone else races to guess. |
 | ☕ | **Cocoa Estimates** | Number questions nobody knows exactly. The closest guess wins, with a bonus for a bullseye. |
+| 🛷 | **Sleigh Sort** | Tap four things into the right order ("Christmas films, oldest first"). A perfect sleigh earns a speed bonus. |
+| 🎁 | **Chimney Drop** | A present slides over the rooftop. Tap DROP to land it in the chimney. Each house is faster than the last. |
+| 🤫 | **Secret Santa** | Everyone secretly answers a question about themselves, then the room guesses who wrote each answer. |
+
+**Between and around the games:**
+- **😀 Reactions:** tap an emoji on your phone and it floats up the TV with your ornament.
+- **💌 Holiday Notes:** send a note to one person (it pops up on their phone) or to everyone (it runs on the TV ticker), with your name or anonymously as a Secret Santa.
+- **📰 North Pole News:** a TV ticker with live headlines (new leaders, big climbs, biggest haul), standings, notes and fun facts. It hides while people are answering.
 
 The **Head Elf** (the first player to join) chooses which games to play, in what order, and the pace (Normal or Relaxed). They start and skip ahead from their phone.
 
