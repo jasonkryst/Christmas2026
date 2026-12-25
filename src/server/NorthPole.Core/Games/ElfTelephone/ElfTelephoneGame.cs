@@ -22,6 +22,9 @@ public sealed class ElfTelephoneGame : GameModule
     public const int MaxGuessLength = 40;
     public const int MaxStrokes = 300;
     public const int MaxPointsPerDrawing = 5000;   // numbers, i.e. 2,500 x/y pairs
+    public const double RevealLead = 1.5;       // seconds before the first card
+    public const double RevealStep = 2.6;       // seconds between cards (the TV animates on the same beat)
+    public static double RevealSecondsFor(int entries) => RevealLead + RevealStep * entries + 2;
     public const int MatchPoints = 150;
     public const int PerfectPoints = 150;
     public static readonly string[] Palette = ["#1d1d1d", "#c8102e", "#1f7a3a", "#1e5bb8", "#f2b53a", "#8b4a2b", "#ffffff"];
@@ -112,7 +115,7 @@ public sealed class ElfTelephoneGame : GameModule
         if (_revealIndex >= _chains.Count) { Finish(); return; }
         var chain = _chains[_revealIndex];
         ScoreChain(chain);
-        SetPhaseExact("reveal", 3 + 3 * chain.Entries.Count);
+        SetPhaseExact("reveal", RevealSecondsFor(chain.Entries.Count));
         Ctx.Cue("reveal");
     }
 
@@ -216,6 +219,8 @@ public sealed class ElfTelephoneGame : GameModule
             {
                 chain = _revealIndex,
                 chains = _chains.Count,
+                lead = RevealLead,
+                beat = RevealStep,
                 owner = Who(chain.Entries.Count > 1 ? chain.Entries[1].By : null),
                 perfect = chain.Entries[^1].Text is { } last && AnswerMatcher.IsMatch(last, chain.Word.Alternates.Prepend(chain.Word.Prompt)),
                 entries = chain.Entries.Select(e => new

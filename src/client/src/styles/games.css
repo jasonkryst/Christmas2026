@@ -297,3 +297,28 @@
 .auction__slider { width: 100%; height: 2.4rem; accent-color: var(--gilt); }
 .auction__gift-phone { font-size: 1.3rem; margin: 0.4rem 0; }
 .auction__gift-phone strong { color: var(--gilt); font-size: 1.6rem; }
+
+/* ---------- Elf Telephone ---------- */
+.phone-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2em; margin: 0.6em 0; }
+.phone-line__elf { display: grid; justify-items: center; gap: 0.2em; animation: rise 0.45s backwards; }
+.phone-line__state { font-size: 1.6em; }
+.chain { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 0.5em; width: 100%; }
+.chain__card {
+  position: relative; flex: 0 1 15em; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 0.4em;
+  animation: chain-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
+}
+.chain__card + .chain__card::before { content: '➜'; position: absolute; left: -0.55em; top: 45%; transform: translate(-50%, -50%); font-size: 1.4em; color: var(--gilt); }
+@keyframes chain-in { from { opacity: 0; transform: translateY(1.2em) scale(0.85) rotate(-3deg); } }
+.chain__label { font-size: 0.95em; opacity: 0.75; }
+.chain__word { font-family: var(--font-display); font-weight: 800; font-size: 2.2em; color: var(--gilt); text-align: center; line-height: 1.1; }
+.chain__easel { width: 100%; max-width: 11.5em; border-radius: var(--radius-m); box-shadow: 0 0.4em 1.2em rgb(0 0 0 / 0.35); }
+.chain__blank { display: grid; place-items: center; aspect-ratio: 1; background: #fffdf7; color: #8a7a60; font-style: italic; text-align: center; padding: 1em; }
+.chain__bubble {
+  position: relative; padding: 0.6em 0.9em; border-radius: 1em; background: var(--frost); color: var(--pine-deep);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.7em; line-height: 1.15; text-align: center; overflow-wrap: anywhere;
+}
+.chain__bubble::after { content: ''; position: absolute; left: 50%; bottom: -0.5em; transform: translateX(-50%); border: 0.5em solid transparent; border-top-color: var(--frost); border-bottom: 0; }
+.chain__by { display: flex; align-items: center; gap: 0.35em; font-weight: 700; font-size: 0.95em; opacity: 0.9; }
+.chain__verdict { margin: 0.2em 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.8em; text-align: center; animation: pop-in 0.5s backwards; }
+/* phone */
+.tele-word { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 2rem; line-height: 1.1; color: var(--gilt); }
