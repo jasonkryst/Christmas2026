@@ -105,7 +105,7 @@ function Dropper({ view, round, act }: PlayerGameProps) {
       )}
       {mine && (
         <>
-          <Verdict good={mine.points > 0}>{mine.bullseye ? 'Bullseye! 🎯' : mine.points >= 300 ? 'Nice drop!' : mine.points > 0 ? 'Close enough!' : 'Missed the chimney!'}</Verdict>
+          <Verdict good={mine.points > 0}>{mine.bullseye ? 'Bullseye! 🎯' : mine.points >= 300 ? 'Nice drop!' : mine.points >= 120 ? 'Close enough!' : mine.points > 0 ? 'Just grazed it!' : 'Missed the chimney!'}</Verdict>
           {mine.points > 0 && <p className="phone__score">{pts(mine.points)}</p>}
         </>
       )}

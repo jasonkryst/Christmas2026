@@ -40,7 +40,9 @@ export function NewsTicker({ view, hidden }: { view: HostView; hidden: boolean }
   const pickNext = useMemo(() => () => {
     const v = viewRef.current
     const news: NewsItem[] = v.news ?? []
-    const fresh = news.find((n) => !seen.current.has(n.id))
+    // Joins are nice in rotation but never "breaking"; otherwise the newest headline wins.
+    for (const n of news) if (n.kind === 'join') seen.current.add(n.id)
+    const fresh = [...news].reverse().find((n) => !seen.current.has(n.id))
     if (fresh) {
       seen.current.add(fresh.id)
       return { key: `n${fresh.id}`, kind: fresh.kind, text: fresh.text, breaking: true }

@@ -193,7 +193,7 @@
 .roof__sky { position: relative; height: 4.5em; }
 .roof__gift { position: absolute; bottom: 0.2em; font-size: 3.4em; line-height: 1; transform: translateX(-50%); filter: drop-shadow(0 0.15em 0.2em rgb(0 0 0 / 0.4)); }
 .roof__gift--drop { animation: gift-drop 0.5s cubic-bezier(0.5, 0, 0.9, 0.5) forwards; }
-@keyframes gift-drop { to { transform: translate(-50%, 1.8em) scale(0.7); opacity: 0.2; } }
+@keyframes gift-drop { to { transform: translate(-50%, 1.8em) scale(0.6); opacity: 0; } }
 .roof__top {
   position: relative; height: 4em; border-radius: 0.4em 0.4em 0 0;
   background: repeating-linear-gradient(90deg, #7a2a22 0 2.2em, #6a231c 2.2em 2.4em), #7a2a22;
@@ -242,3 +242,6 @@
 .santa-suspects { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .santa-suspect { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.7rem 0.4rem; border: 3px solid transparent; border-radius: 1rem; background: rgb(0 0 0 / 0.25); color: var(--frost); font: inherit; font-weight: 700; cursor: pointer; }
 .santa-suspect.is-on { border-color: var(--gilt); background: rgb(242 181 58 / 0.2); }
+
+.chimney .roof { width: min(60em, 100%); }
+.chimney .estimates { grid-template-columns: repeat(auto-fit, minmax(20em, 1fr)); width: min(64em, 100%); font-size: 0.85em; gap: 0.3em 0.8em; }

@@ -224,3 +224,5 @@
 .note-toast strong { display: block; color: var(--cranberry); }
 .note-toast__anon { font-size: 1.8rem; }
 @keyframes toast-in { from { transform: translateY(-120%); } }
+
+.notes__to { font-size: 1rem; padding-top: 0.6rem; padding-bottom: 0.6rem; }

@@ -69,8 +69,8 @@ export function HolidayNotes({ view, send }: { view: PlayerView; send: (to: stri
             </header>
             <label className="field">
               <span>To</span>
-              <select className="input" value={to} onChange={(e) => setTo(e.target.value)}>
-                <option value="">📺 Everyone (shows on the TV)</option>
+              <select className="input notes__to" value={to} onChange={(e) => setTo(e.target.value)}>
+                <option value="">📺 Everyone (on the TV)</option>
                 {others.map((p) => <option key={p.id} value={p.id}>{p.name} (private)</option>)}
               </select>
             </label>
