@@ -9,16 +9,26 @@ namespace NorthPole.Api.Realtime;
 /// Server → client messages: "state" (a full view snapshot), "events" (cues and drawing
 /// strokes, TV only) and "kicked". Client → server: the methods below.
 /// </summary>
-public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILogger<GameHub> log) : Hub
+public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, NorthPole.Api.Security.HubGuard guard, ILogger<GameHub> log) : Hub
 {
     public static string HostGroup(string code) => $"host:{code}";
 
+    private const string TooManyTries = "Too many tries. Wait a minute and try again.";
+
+    private string Ip => Context.GetHttpContext()?.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
     public async Task<object> JoinAsHost(string code, string hostToken)
     {
+        if (!guard.JoinAllowed(Ip)) return new { ok = false, error = TooManyTries };
         var room = rooms.Find(code);
-        if (room is null || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+        if (room is not null && !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
                 System.Text.Encoding.UTF8.GetBytes(room.HostToken), System.Text.Encoding.UTF8.GetBytes(hostToken ?? "")))
+            room = null;
+        if (room is null)
+        {
+            guard.JoinFailed(Ip);
             return new { ok = false, error = "That party has ended. Start a new one!" };
+        }
 
         registry.Set(Context.ConnectionId, new ClientInfo(room.Code, ClientRole.Host, null));
         room.HostConnections++;
@@ -28,8 +38,9 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILog
 
     public object JoinAsPlayer(string code, string? name, string? avatar, string? token)
     {
+        if (!guard.JoinAllowed(Ip)) return new { ok = false, error = TooManyTries };
         var room = rooms.Find(code);
-        if (room is null) return new { ok = false, error = "No party with that code. Check the TV!" };
+        if (room is null) { guard.JoinFailed(Ip); return new { ok = false, error = "No party with that code. Check the TV!" }; }
         var result = room.Join(name, avatar, token);
         if (!result.Ok) return new { ok = false, error = result.Error };
         var player = result.Player!;
@@ -41,21 +52,21 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILog
     /// <summary>Links this seat to the phone's long-lived profile id, for stats across parties.</summary>
     public void SetProfile(string? profileId)
     {
-        if (Me() is not { } me || !Guid.TryParse(profileId, out var id) || id == Guid.Empty) return;
+        if (Me() is not { } me || !guard.MessageAllowed(Context.ConnectionId) || !Guid.TryParse(profileId, out var id) || id == Guid.Empty) return;
         me.Room.SetProfile(me.PlayerId, id);
     }
 
     /// <summary>In-game action (answer, vote, tap, stroke...). Fire-and-forget; results arrive via "state".</summary>
     public void Act(string action, JsonElement data)
     {
-        if (Me() is not { } me) return;
+        if (Me() is not { } me || !guard.MessageAllowed(Context.ConnectionId)) return;
         me.Room.PlayerAction(me.PlayerId, action, data);
     }
 
     /// <summary>Float an emoji reaction up the TV.</summary>
     public void React(string emoji)
     {
-        if (Me() is not { } me || emoji is null || emoji.Length > 8) return;
+        if (Me() is not { } me || emoji is null || emoji.Length > 8 || !guard.MessageAllowed(Context.ConnectionId)) return;
         me.Room.React(me.PlayerId, emoji);
     }
 
@@ -63,6 +74,7 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILog
     public string? SendNote(string? toPlayerId, string? text, bool anonymous)
     {
         if (Me() is not { } me) return "You're not in a party.";
+        if (!guard.MessageAllowed(Context.ConnectionId)) return "Slow down, elf!";
         Guid? to = Guid.TryParse(toPlayerId, out var g) ? g : null;
         return me.Room.SendNote(me.PlayerId, to, text, anonymous);
     }
@@ -71,6 +83,7 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILog
     public string? Command(string command, JsonElement data)
     {
         if (Me() is not { } me) return "You're not in a party.";
+        if (!guard.MessageAllowed(Context.ConnectionId)) return "Slow down, elf!";
         var room = me.Room;
         var id = me.PlayerId;
         switch (command)
@@ -115,6 +128,7 @@ public sealed class GameHub(RoomManager rooms, ConnectionRegistry registry, ILog
 
     public override Task OnDisconnectedAsync(Exception? exception)
     {
+        guard.Forget(Context.ConnectionId);
         var info = registry.Remove(Context.ConnectionId);
         if (info is not null && rooms.Find(info.RoomCode) is { } room)
         {

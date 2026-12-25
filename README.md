@@ -95,3 +95,4 @@ docs/                  Architecture, deployment, admin guide, adding a game, des
 - [Admin guide](docs/admin.md): logging in, editing questions, host PIN, history
 - [Adding a game](docs/adding-a-game.md): the plugin model, step by step
 - [Design decisions](docs/decisions.md): the calls made while building, and why
+- [Security review](docs/security.md): OWASP Top 10 review, fixes and deployment recommendations

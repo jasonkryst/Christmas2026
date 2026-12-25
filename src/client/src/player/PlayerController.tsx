@@ -7,6 +7,7 @@ import { HeadElfLobby } from './HeadElfLobby'
 import { ReactionTray } from '../components/Reactions'
 import { HolidayNotes } from '../components/HolidayNotes'
 import { MyRecord } from '../components/MyRecord'
+import { RotateHint } from '../components/RotateHint'
 
 interface Props {
   view: PlayerView
@@ -34,6 +35,7 @@ export function PlayerController({ view, act, command, onLeave, react, sendNote 
 
   return (
     <div className={`phone phone--${view.stage}${view.you.isHeadElf && view.stage !== 'lobby' ? ' phone--elf' : ''}`}>
+      <RotateHint want={view.stage === 'playing' ? ui?.orientation ?? 'portrait' : 'portrait'} id={view.game?.id ?? view.stage} />
       <header className="phone__top">
         <Avatar id={view.you.avatar} size={40} />
         <span className="phone__me">

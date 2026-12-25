@@ -22,4 +22,6 @@ export interface GameUi {
   Player: ComponentType<PlayerGameProps>
   /** Music level while this game is on screen (0–1). Lower for games needing focus. */
   music?: number
+  /** Which way up the phone controller works best (default portrait); phones held wrong get a hint. */
+  orientation?: 'portrait' | 'landscape'
 }
