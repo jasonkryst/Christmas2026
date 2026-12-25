@@ -1,0 +1,42 @@
+// How each game uses the generic content fields. Keep in sync with the game classes on the server.
+
+export interface FieldSpec { label: string; help?: string }
+export interface ContentSpec {
+  prompt: FieldSpec
+  answer?: FieldSpec
+  alternates?: FieldSpec
+  note?: FieldSpec
+  tags?: FieldSpec
+}
+
+export const CONTENT_FIELDS: Record<string, ContentSpec> = {
+  'reindeer-quiz': {
+    prompt: { label: 'Question', help: 'Or an emoji puzzle like 🔔🔔🔔🛷 (then add the tag "emoji").' },
+    answer: { label: 'Correct answer' },
+    alternates: { label: 'Wrong answers', help: 'One per line. At least 3; 3 are picked at random.' },
+    note: { label: 'Fun fact', help: 'Shown after the answer is revealed. Optional.' },
+    tags: { label: 'Tags', help: 'Comma-separated. Use "emoji" for emoji puzzles.' },
+  },
+  'naughty-or-nice': {
+    prompt: { label: '"Most likely to…" prompt', help: 'e.g. "Most likely to sneak a cookie meant for Santa".' },
+    tags: { label: 'List', help: 'Type "naughty" or "nice" — it picks the list on the TV.' },
+  },
+  'fibbing-elves': {
+    prompt: { label: 'True fact with a blank', help: 'Write the missing word as ___ (three underscores).' },
+    answer: { label: 'The true answer' },
+    alternates: { label: 'House fibs', help: 'One per line. Used to pad the options when few people play.' },
+    note: { label: 'Extra detail', help: 'Optional, shown at the reveal.' },
+  },
+  'merry-minds': {
+    prompt: { label: 'Category', help: 'e.g. "Name a Christmas cookie".' },
+  },
+  'cocoa-estimates': {
+    prompt: { label: 'Question with a number answer' },
+    answer: { label: 'The number', help: 'Digits only, e.g. 364 or 12.5.' },
+    note: { label: 'Explanation', help: 'Optional, shown at the reveal.' },
+  },
+  'sketchy-santa': {
+    prompt: { label: 'Thing to draw' },
+    alternates: { label: 'Other accepted guesses', help: 'One per line, e.g. "Sled" for Sleigh.' },
+  },
+}

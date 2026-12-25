@@ -1,0 +1,43 @@
+/* Admin is a tool, not a show: calm, dense, readable. Same palette, quieter. */
+.admin { min-height: 100dvh; background: var(--pine-deep); }
+.admin--login { display: grid; place-items: center; padding: 2rem; }
+.admin__login { width: min(24rem, 100%); display: grid; gap: 1rem; }
+.admin__login h1 { font-size: var(--step-4); }
+.admin__loading { padding: 2rem; }
+.admin__bar { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; padding: 0.8rem 1.5rem; background: var(--pine); box-shadow: 0 2px 0 rgb(0 0 0 / 0.2); }
+.admin__brand { font-family: var(--font-display); font-weight: 800; font-size: var(--step-1); color: var(--frost); text-decoration: none; }
+.admin__nav { display: flex; gap: 0.3rem; flex-wrap: wrap; flex: 1; }
+.admin__nav a { padding: 0.4rem 0.8rem; border-radius: 999px; color: var(--frost); text-decoration: none; font-weight: 700; }
+.admin__nav a.active { background: var(--gilt); color: var(--ink); }
+.admin__me { display: flex; gap: 0.8rem; align-items: center; }
+.admin__main { padding: 1.5rem; max-width: 80rem; margin: 0 auto; }
+.admin__split { display: grid; grid-template-columns: 16rem 1fr; gap: 1.5rem; align-items: start; }
+.admin__games { display: grid; gap: 0.3rem; position: sticky; top: 1rem; }
+.admin__game { display: flex; gap: 0.6rem; align-items: center; padding: 0.6rem 0.8rem; border: 0; border-radius: var(--radius-s); background: transparent; text-align: left; font-weight: 700; }
+.admin__game.is-on { background: var(--pine-lit); }
+.admin__game small { color: var(--kraft); }
+.admin__panel { display: grid; gap: 1rem; min-width: 0; }
+.admin__panel h1 { font-size: var(--step-3); }
+.admin__form { display: grid; gap: 0.9rem; padding: 1.2rem; border-radius: var(--radius-m); background: var(--pine); max-width: 44rem; }
+.admin__form h2 { font-size: var(--step-2); }
+.admin__form .input { font-size: var(--step-0); min-height: 44px; font-weight: 400; }
+.admin__form textarea.input { min-height: 5rem; resize: vertical; }
+.admin__tools { gap: 0.5rem; }
+.admin__search { max-width: 20rem; min-height: 44px; font-size: var(--step-0); font-weight: 400; }
+.admin__flash { background: var(--leaf-deep); padding: 0.5rem 0.9rem; border-radius: var(--radius-s); font-weight: 700; justify-self: start; }
+.admin__table { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
+.admin__table th, .admin__table td { padding: 0.55rem 0.6rem; text-align: left; vertical-align: top; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+.admin__table th { color: var(--kraft); font-weight: 700; }
+.admin__table tr.is-off td { opacity: 0.5; }
+.admin__tags { display: block; color: var(--ice); margin-top: 0.2rem; }
+.admin__actions { white-space: nowrap; text-align: right; }
+.admin__actions .key { min-height: 34px; padding: 0.2em 0.7em; font-size: var(--step--1); margin-left: 0.25rem; }
+.admin__player { display: inline-flex; align-items: center; gap: 0.25rem; margin-right: 0.8rem; white-space: nowrap; }
+@media (max-width: 800px) {
+  .admin__split { grid-template-columns: 1fr; }
+  .admin__games { position: static; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+  .admin__table thead { display: none; }
+  .admin__table tr { display: grid; padding: 0.5rem 0; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
+  .admin__table td { border: 0; padding: 0.2rem 0; }
+  .admin__actions { text-align: left; }
+}

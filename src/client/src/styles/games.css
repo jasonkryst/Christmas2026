@@ -1,0 +1,148 @@
+/* ---------------------------------------------------------------- shared */
+.faces { display: inline-flex; flex-wrap: wrap; gap: 0.2em; vertical-align: middle; }
+.tv .faces .avatar { --size: 1.9em !important; }
+.blank { display: inline-block; min-width: 4em; border-bottom: 0.14em dashed var(--cranberry); margin: 0 0.15em; }
+
+/* ---------------------------------------------------------------- quiz */
+.choices { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; width: min(60em, 100%); }
+.choice {
+  --c: var(--a0); --cd: var(--a0-deep);
+  display: flex; align-items: center; gap: 0.7em; flex-wrap: wrap;
+  padding: 0.7em 1em;
+  border-radius: var(--radius-m);
+  background: var(--c);
+  box-shadow: 0 0.3em 0 var(--cd);
+  font-size: 1.5em; font-weight: 700; text-align: left;
+  transition: filter 0.3s, transform 0.3s;
+}
+.choice.answer-1 { --c: var(--a1); --cd: var(--a1-deep); }
+.choice.answer-2 { --c: var(--a2); --cd: var(--a2-deep); color: var(--ink); }
+.choice.answer-3 { --c: var(--a3); --cd: var(--a3-deep); color: var(--ink); }
+.choice__shape { font-size: 1.3em; width: 1.3em; text-align: center; }
+.choice__text { flex: 1; }
+.choice--wrong { filter: grayscale(0.85) brightness(0.55); }
+.choice--right { transform: scale(1.04); box-shadow: 0 0.3em 0 var(--cd), 0 0 0 0.18em var(--frost), 0 0 1.5em rgb(234 246 255 / 0.5); }
+
+/* ---------------------------------------------------------------- naughty or nice */
+.scroll {
+  width: min(48em, 100%);
+  padding: 1.2em 2em;
+  border-radius: 0.6em;
+  background: var(--kraft);
+  color: var(--ink);
+  box-shadow: inset 0 0.6em 0 -0.3em var(--kraft-deep), inset 0 -0.6em 0 -0.3em var(--kraft-deep), 0 1.2em 2.4em rgb(0 0 0 / 0.35);
+  text-align: center;
+}
+.scroll__title { font-family: var(--font-display); font-weight: 800; font-size: 1.4em; color: var(--leaf-deep); }
+.scroll--naughty .scroll__title { color: var(--cranberry); }
+.scroll__prompt { font-size: 2.4em; font-weight: 700; line-height: 1.2; }
+.tally { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5em; width: min(52em, 100%); }
+.tally__row { display: grid; grid-template-columns: auto 10em 1fr auto; align-items: center; gap: 0.8em; padding: 0.4em 0.8em; border-radius: var(--radius-m); background: rgb(0 0 0 / 0.22); font-size: 1.2em; animation: rise 0.5s backwards; }
+.tally__row .avatar { --size: 2.4em !important; }
+.tally__row--top { background: rgb(242 181 58 / 0.25); box-shadow: inset 0 0 0 0.12em var(--gilt); }
+.tally__name { font-weight: 700; }
+.tally__bar { height: 0.8em; border-radius: 999px; background: rgb(0 0 0 / 0.25); overflow: hidden; }
+.tally__bar span { display: block; height: 100%; background: var(--gilt); border-radius: inherit; transition: width 1s cubic-bezier(.2,.9,.3,1); }
+
+/* ---------------------------------------------------------------- fibbing elves */
+.fibs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 0.6em; width: min(70em, 100%); }
+.fib { display: grid; gap: 0.4em; padding: 0.8em 1em; border-radius: var(--radius-m); background: rgb(0 0 0 / 0.25); text-align: left; transition: filter 0.4s, transform 0.4s; }
+.fib { border-left: 0.4em solid var(--fc, var(--a0)); }
+.fib--c1 { --fc: var(--a1); } .fib--c2 { --fc: var(--a2); } .fib--c3 { --fc: var(--a3); }
+.fib__text { font-size: 1.45em; font-weight: 700; }
+.fib__meta { display: grid; gap: 0.3em; color: var(--kraft); }
+.fib--truth { background: var(--leaf); color: #fff; transform: scale(1.04); box-shadow: 0 0 0 0.15em var(--frost); }
+.fib--truth .fib__meta { color: #fff; }
+.fib--lie { filter: saturate(0.6); }
+.fib__pickers { display: flex; align-items: center; gap: 0.4em; }
+
+/* ---------------------------------------------------------------- merry minds */
+.herds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8em; width: min(70em, 100%); }
+.herd { display: grid; justify-items: center; gap: 0.3em; padding: 0.7em 1.1em; border-radius: var(--radius-l); background: rgb(0 0 0 / 0.25); animation: rise 0.5s backwards; }
+.herd__label { font-family: var(--font-display); font-weight: 800; font-size: 1.6em; }
+.herd__count { color: var(--kraft); font-weight: 700; }
+.herd--top { background: var(--gilt); color: var(--ink); transform: scale(1.08); }
+.herd--top .herd__count { color: var(--ink); }
+.herd--lonely { opacity: 0.7; }
+
+/* ---------------------------------------------------------------- cocoa estimates */
+.cocoa__answer { font-family: var(--font-display); font-weight: 800; font-size: 4em; line-height: 1; color: var(--gilt); }
+.cocoa__answer span { display: block; font-size: 0.3em; color: var(--kraft); }
+.estimates { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4em; width: min(42em, 100%); }
+.estimates li { display: flex; align-items: center; gap: 0.7em; padding: 0.35em 0.9em; border-radius: var(--radius-m); background: rgb(0 0 0 / 0.22); font-size: 1.2em; animation: rise 0.5s backwards; }
+.estimates li.estimates--win { background: rgb(242 181 58 / 0.25); }
+.estimates .avatar { --size: 1.9em !important; }
+.estimates__rank { font-family: var(--font-display); font-weight: 800; color: var(--gilt); width: 1.4em; }
+.estimates__guess { font-weight: 800; font-variant-numeric: tabular-nums; }
+.estimates__pts { color: var(--leaf); font-weight: 800; min-width: 4em; text-align: right; }
+
+/* ---------------------------------------------------------------- snowball showdown */
+.snowfield { position: relative; display: grid; grid-template-rows: auto 1fr; justify-items: center; min-height: 0; border-radius: var(--radius-l); transition: background 0.3s; }
+.snowfield--sun { background: radial-gradient(circle at 80% 10%, rgb(255 190 60 / 0.55), rgb(255 120 40 / 0.15) 60%, transparent); }
+.sun {
+  position: absolute; top: 0.2em; right: 1em; z-index: 3;
+  font-family: var(--font-display); font-weight: 800; font-size: 3em; color: #ffd166;
+  text-shadow: 0 0.06em 0 var(--cranberry-deep);
+  animation: sunrise 0.35s cubic-bezier(.2,1.4,.4,1);
+}
+.sun span { display: inline-block; animation: spin 4s linear infinite; }
+@keyframes sunrise { from { transform: translateY(-1em) scale(0.6); opacity: 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.bigcount { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; font-family: var(--font-display); font-weight: 800; font-size: 12em; color: var(--gilt); text-shadow: 0 0.05em 0 var(--gilt-deep); pointer-events: none; }
+.lanes { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; align-items: flex-end; gap: 1em; width: 100%; height: 100%; }
+.lane { display: grid; justify-items: center; gap: 0.2em; flex: 1; max-width: 9em; }
+.lane .avatar { --size: 2.2em !important; }
+.snowman { width: 100%; height: 14em; transition: transform 0.15s; }
+.snowman circle { transition: r 0.12s ease-out, cy 0.12s ease-out; }
+.snowman--melt { animation: wobble 0.4s ease-in-out infinite alternate; }
+@keyframes wobble { to { transform: scaleY(0.96) scaleX(1.03); } }
+.lane__name { font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lane__size { font-family: var(--font-display); font-weight: 800; font-size: 1.4em; color: var(--gilt); line-height: 1; }
+.lane__pts { color: var(--leaf); font-weight: 800; }
+
+.tappad {
+  display: grid; place-items: center; align-content: center; gap: 0.5rem;
+  width: 100%; min-height: 62dvh;
+  border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #dbefff 55%, #9cc9e6);
+  color: var(--ink);
+  box-shadow: 0 12px 0 #7fb0cf, 0 20px 40px rgb(0 0 0 / 0.4);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.tappad:active { transform: translateY(6px) scale(0.99); box-shadow: 0 6px 0 #7fb0cf, 0 10px 20px rgb(0 0 0 / 0.4); }
+.tappad__label { font-family: var(--font-display); font-weight: 800; font-size: var(--step-3); }
+.tappad__size { font-family: var(--font-display); font-weight: 800; font-size: var(--step-6); line-height: 1; }
+.tappad--sun { background: radial-gradient(circle at 35% 30%, #fff3c4, #ffb347 55%, #e8742a); box-shadow: 0 12px 0 #b4561c, 0 20px 40px rgb(0 0 0 / 0.4); animation: pulse 0.35s ease-in-out infinite alternate; }
+
+/* ---------------------------------------------------------------- sketchy santa */
+.sketch { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1.5em; align-items: start; min-height: 0; }
+.sketch__side { display: grid; gap: 0.8em; align-content: start; }
+.sketch__artist { font-family: var(--font-display); font-weight: 800; font-size: 1.6em; display: flex; align-items: center; gap: 0.4em; }
+.sketch__hint { font-family: var(--font-display); font-weight: 800; font-size: 2.2em; letter-spacing: 0.08em; color: var(--gilt); white-space: pre-wrap; }
+.phone .sketch__hint { font-size: var(--step-2); }
+.sketch__word { font-size: 2em; }
+.sketch__word strong { color: var(--gilt); }
+.easel {
+  display: block;
+  width: min(62vh, 44vw);
+  aspect-ratio: 1;
+  border-radius: var(--radius-m);
+  background: #fffdf7;
+  box-shadow: 0 0 0 0.4em var(--kraft-deep), 0 1.4em 2.4em rgb(0 0 0 / 0.4);
+}
+.easel--pad { width: 100%; touch-action: none; box-shadow: 0 0 0 5px var(--kraft-deep); }
+.sketch__feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4em; align-content: start; font-size: 1.15em; }
+.sketch__feed li { display: flex; align-items: center; gap: 0.4em; padding: 0.3em 0.7em; border-radius: 999px; background: rgb(0 0 0 / 0.22); animation: rise 0.3s backwards; }
+.sketch__feed li.is-correct { background: var(--leaf); }
+.palette { display: flex; gap: 0.5rem; justify-content: space-between; }
+.swatch { width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.4); }
+.swatch--on { border-color: var(--gilt); transform: scale(1.15); }
+
+@media (max-width: 900px) {
+  .choices { grid-template-columns: 1fr; }
+  .sketch { grid-template-columns: 1fr; justify-items: center; }
+  .easel { width: min(90vw, 60vh); }
+}

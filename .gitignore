@@ -13,3 +13,4 @@ dist/
 src/server/NorthPole.Api/wwwroot/
 TestResults/
 .remember/
+.playwright-mcp/

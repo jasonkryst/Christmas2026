@@ -1,0 +1,51 @@
+# North Pole Party Night — app + dedicated Postgres.
+#   cp .env.example .env   (set passwords)
+#   docker compose up -d
+# Then point a Nginx Proxy Manager proxy host at http://<docker-host>:${APP_PORT} with
+# "Websockets Support" ON. See docs/deployment.md.
+
+services:
+  app:
+    image: ghcr.io/jasonkryst/christmas2026:${APP_TAG:-latest}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB:-northpole};Username=${POSTGRES_USER:-northpole};Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}"
+      Admin__Username: ${ADMIN_USERNAME:-admin}
+      Admin__Password: ${ADMIN_PASSWORD:-}
+      Party__HostPin: ${HOST_PIN:-}
+      TZ: ${TZ:-America/Chicago}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - keys:/app/keys
+    healthcheck:
+      # The runtime image has no curl; use bash's /dev/tcp to check the port answers.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /api/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q ok <&3'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-northpole}
+      POSTGRES_USER: ${POSTGRES_USER:-northpole}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      TZ: ${TZ:-America/Chicago}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:
+  keys:

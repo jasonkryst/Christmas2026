@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from 'react'
+import { Avatar } from '../components/Avatar'
+import { GAMES } from '../games'
+import { buzz } from '../lib/sound'
+import type { GameInfo, PlayerView } from '../lib/types'
+import { HeadElfLobby } from './HeadElfLobby'
+
+interface Props {
+  view: PlayerView
+  act: (action: string, data?: unknown) => void
+  command: (command: string, data?: unknown) => Promise<string | null | undefined>
+  onLeave: () => void
+}
+
+/** Everything a phone shows. Pure function of the player's snapshot. */
+export function PlayerController({ view, act, command, onLeave }: Props) {
+  const ui = view.game ? GAMES[view.game.id] : undefined
+  const [error, setError] = useState<string | null>(null)
+  const run = async (cmd: string, data?: unknown) => {
+    setError(null)
+    const err = await command(cmd, data ?? {})
+    if (err) setError(err)
+  }
+
+  // A little buzz whenever the screen meaningfully changes.
+  const phaseKey = `${view.stage}:${view.roundIndex}:${view.phase}`
+  const prev = useRef(phaseKey)
+  useEffect(() => { if (prev.current !== phaseKey) { prev.current = phaseKey; buzz(20) } }, [phaseKey])
+
+  return (
+    <div className={`phone phone--${view.stage}`}>
+      <header className="phone__top">
+        <Avatar id={view.you.avatar} size={40} />
+        <span className="phone__me">
+          <strong>{view.you.name}</strong>
+          <span>{view.you.score.toLocaleString()} pts{view.stage !== 'lobby' && view.you.rank ? ` · #${view.you.rank}` : ''}</span>
+        </span>
+        <span className="phone__code" aria-label={`Room ${view.roomCode}`}>{view.roomCode}</span>
+      </header>
+
+      <main className="phone__main">
+        {error && <p className="error" role="alert">{error}</p>}
+        {view.stage === 'lobby' && (view.you.isHeadElf
+          ? <HeadElfLobby view={view} run={run} />
+          : <WaitingLobby view={view} onLeave={onLeave} />)}
+        {view.stage === 'roundintro' && view.game && <IntroCard game={view.game} view={view} />}
+        {view.stage === 'playing' && (view.spectating
+          ? <Spectating />
+          : ui && <ui.Player view={view} round={view.round} act={act} />)}
+        {view.stage === 'roundresults' && <RoundDone view={view} />}
+        {view.stage === 'finished' && <Finished view={view} />}
+      </main>
+
+      {view.you.isHeadElf && view.stage !== 'lobby' && (
+        <footer className="phone__elf">
+          <span className="phone__elfbadge">🎩 Head Elf</span>
+          {view.stage === 'finished'
+            ? <button className="key key--gilt key--small" onClick={() => run('playAgain')}>Play again</button>
+            : <>
+                <button className="key key--ghost key--small" onClick={() => { if (confirm('End the party now and show the podium?')) void run('end') }}>End party</button>
+                <button className="key key--gilt key--small" onClick={() => run('advance')}>{view.stage === 'playing' ? 'Skip ahead' : 'Next'}</button>
+              </>}
+        </footer>
+      )}
+    </div>
+  )
+}
+
+function WaitingLobby({ view, onLeave }: { view: PlayerView; onLeave: () => void }) {
+  return (
+    <section className="stack center phone__lobby">
+      <Avatar id={view.you.avatar} size={120} />
+      <h1>You're in, {view.you.name}!</h1>
+      <p className="muted">Look at the TV. <strong>{view.headElfName ?? 'The Head Elf'}</strong> will start the party soon.</p>
+      <ul className="chips" aria-label="Who's here">
+        {view.players.map((p) => <li key={p.id}><Avatar id={p.avatar} size={28} off={!p.connected} /> {p.name}</li>)}
+      </ul>
+      <button className="key key--ghost key--small" onClick={onLeave}>Leave party</button>
+    </section>
+  )
+}
+
+function IntroCard({ game, view }: { game: GameInfo; view: PlayerView }) {
+  return (
+    <section className="stack center">
+      <p className="muted">Game {view.roundIndex + 1} of {view.roundCount}</p>
+      <div className="phone__bigicon" aria-hidden="true">{game.icon}</div>
+      <h1>{game.name}</h1>
+      <ol className="steps">{game.howTo.map((s) => <li key={s}>{s}</li>)}</ol>
+    </section>
+  )
+}
+
+function Spectating() {
+  return (
+    <section className="stack center">
+      <div className="phone__bigicon" aria-hidden="true">🍿</div>
+      <h1>Grab some cocoa</h1>
+      <p className="muted">You joined mid-game. Watch the TV — you're in from the next game!</p>
+    </section>
+  )
+}
+
+function RoundDone({ view }: { view: PlayerView }) {
+  return (
+    <section className="stack center">
+      <p className="muted">After {view.game?.name}</p>
+      <div className="bignum">#{view.you.rank}</div>
+      <p className="phone__score">{view.you.score.toLocaleString()} points{view.you.roundPoints > 0 ? ` (+${view.you.roundPoints.toLocaleString()} this game)` : ''}</p>
+      <p className="muted">Check the TV for the scoreboard!</p>
+    </section>
+  )
+}
+
+function Finished({ view }: { view: PlayerView }) {
+  const r = view.you.rank
+  const line = r === 1 ? 'You won Christmas! 🏆' : r === 2 ? 'So close — silver bells! 🥈' : r === 3 ? 'Bronze bauble! 🥉' : 'What a party! 🎉'
+  return (
+    <section className="stack center">
+      <div className="bignum">#{r}</div>
+      <h1>{line}</h1>
+      <p className="phone__score">{view.you.score.toLocaleString()} points</p>
+    </section>
+  )
+}

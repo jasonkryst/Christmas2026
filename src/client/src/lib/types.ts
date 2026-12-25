@@ -1,0 +1,75 @@
+// Shapes of the snapshots the server pushes. Mirrors Room.BuildHostView / BuildPlayerView.
+
+export type Stage = 'lobby' | 'roundintro' | 'playing' | 'roundresults' | 'finished'
+
+export interface GameInfo {
+  id: string
+  name: string
+  icon: string
+  tagline: string
+  howTo: string[]
+  minPlayers: number
+  approxMinutes: number
+}
+
+export interface Who {
+  id: string
+  name: string
+  avatar: string
+}
+
+export interface HostPlayer extends Who {
+  score: number
+  roundPoints: number
+  connected: boolean
+  isHeadElf: boolean
+}
+
+interface CommonView {
+  roomCode: string
+  stage: Stage
+  version: number
+  serverNow: number
+  stageEndsAt: number
+  pace: 'normal' | 'relaxed'
+  roundIndex: number
+  game: GameInfo | null
+  phase: string | null
+  phaseEndsAt: number
+}
+
+export interface HostView extends CommonView {
+  gameId: string
+  maxPlayers: number
+  players: HostPlayer[]
+  ranking: string[]
+  playlist: GameInfo[]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  round: any
+}
+
+export interface PlayerView extends CommonView {
+  you: Who & { score: number; rank: number; roundPoints: number; isHeadElf: boolean }
+  headElfName: string | null
+  playerCount: number
+  players: (Who & { connected: boolean })[]
+  playlist: string[]
+  catalog: GameInfo[] | null
+  roundCount: number
+  spectating: boolean
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  round: any
+}
+
+export interface RoomEvent {
+  name: string
+  payload: unknown
+}
+
+export interface AppConfig {
+  hostPinRequired: boolean
+  maxPlayers: number
+  maxNameLength: number
+  avatars: string[]
+  games: GameInfo[]
+}
