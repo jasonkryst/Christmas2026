@@ -12,7 +12,7 @@ export function QrCode({ text, size = 220 }: { text: string; size?: number }) {
     <div
       role="img"
       aria-label={`QR code to join: ${text}`}
-      style={{ width: size, height: size, borderRadius: 16, overflow: 'hidden', background: 'var(--kraft)' }}
+      style={{ width: `calc(${size}px * var(--px, 1))`, height: `calc(${size}px * var(--px, 1))`, borderRadius: 16, overflow: 'hidden', background: 'var(--kraft)' }}
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   )

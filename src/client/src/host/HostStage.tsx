@@ -1,7 +1,8 @@
 import { NewsTicker, tickerVisible } from '../components/NewsTicker'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { Confetti } from '../components/Confetti'
+import { FitBox } from '../components/FitBox'
 import { Garland } from '../components/Garland'
 import { QrCode } from '../components/QrCode'
 import { Timer } from '../components/Timer'
@@ -15,6 +16,29 @@ interface Props {
   query: <T>(what: string) => Promise<T | undefined>
   onNext: () => void
   onLeave: () => void
+}
+
+/** The TV's text size at a 1920×1080 window, which every fixed pixel size on the TV was designed for. */
+const DESIGN_FONT_PX = 24.9
+
+/**
+ * TVs run anywhere from 1280×720 (a 4K set at 300% Windows scaling) to 3840×2160 (100%).
+ * Text scales with the window; this sets --px so pixel-sized things (avatars, timers) keep pace.
+ */
+function useTvScale() {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => {
+      const font = parseFloat(getComputedStyle(el).fontSize) || DESIGN_FONT_PX
+      el.style.setProperty('--px', Math.min(3.5, Math.max(0.6, font / DESIGN_FONT_PX)).toFixed(3))
+    }
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+  return ref
 }
 
 /** Everything the TV shows. A pure function of the latest host snapshot. */
@@ -36,9 +60,10 @@ export function HostStage({ view, query, onNext, onLeave }: Props) {
   }, [onNext])
 
   const answered: string[] = useMemo(() => answeredIds(view), [view])
+  const root = useTvScale()
 
   return (
-    <div className={`tv tv--${view.stage}`}>
+    <div ref={root} className={`tv tv--${view.stage}`}>
       <Garland players={view.players} active={answered} showScores={view.stage !== 'lobby'} />
       <main className="tv__main">
         {view.stage === 'lobby' && <Lobby view={view} />}
@@ -49,7 +74,7 @@ export function HostStage({ view, query, onNext, onLeave }: Props) {
               <span className="tv__gamename">{view.game!.icon} {view.game!.name}{view.finale && <span className="finale-chip">×2</span>}</span>
               {view.phaseEndsAt > 0 && <Timer endsAt={view.phaseEndsAt} size={110} ticks />}
             </header>
-            <ui.Host view={view} round={view.round} query={query} />
+            <FitBox><ui.Host view={view} round={view.round} query={query} /></FitBox>
           </section>
         )}
         {view.stage === 'roundresults' && <Results view={view} />}

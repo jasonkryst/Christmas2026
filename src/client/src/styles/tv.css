@@ -9,7 +9,7 @@
   grid-template-rows: auto 1fr auto;
   height: 100vh;
   height: 100dvh;
-  font-size: clamp(14px, 0.75vw + 0.6vh + 4px, 40px);
+  font-size: clamp(14px, 0.75vw + 0.6vh + 4px, 84px);
   overflow: hidden;
 }
 
@@ -146,7 +146,8 @@
 .stagecol { display: grid; align-content: start; justify-items: center; gap: 1.2em; text-align: center; }
 .prompt-tag { max-width: 46em; font-size: 2.1em; font-weight: 700; line-height: 1.25; text-align: left; }
 .prompt-tag--compact { font-size: 1.45em; padding-top: 0.8em; padding-bottom: 0.8em; }
-.prompt-tag--emoji { font-size: 5em; letter-spacing: 0.08em; text-align: center; padding-left: 1.8em; }
+.prompt-tag--emoji { text-align: center; padding-top: 0.5em; padding-bottom: 0.5em; }
+.prompt-tag--emoji .emoji-puzzle { display: block; font-size: 2.3em; line-height: 1.15; letter-spacing: 0.08em; }
 .counter { font-size: 1.2em; color: var(--kraft); }
 .counter strong { color: var(--gilt); }
 .note { max-width: 46em; font-size: 1.25em; color: var(--kraft); }
@@ -244,3 +245,7 @@
 .award__why { font-size: 0.95em; opacity: 0.8; }
 @keyframes award-in { from { transform: translateY(1.5em) rotate(-3deg) scale(0.8); opacity: 0; } }
 .award--phone { margin-top: 0.8rem; font-size: 1rem; }
+
+/* Fit a round's content to the space above the ticker (see FitBox). */
+.fitbox { min-height: 0; overflow: hidden; display: grid; }
+.fitbox__inner { display: grid; min-height: 0; height: 100%; transform-origin: top center; }

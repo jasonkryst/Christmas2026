@@ -6,7 +6,7 @@ export function Avatar({ id, size = 56, off = false, title }: { id: string; size
   return (
     <span
       className={`avatar${off ? ' avatar--off' : ''}`}
-      style={{ '--size': `${size}px`, '--av': a.color } as CSSProperties}
+      style={{ '--size': `calc(${size}px * var(--px, 1))`, '--av': a.color } as CSSProperties}
       role="img"
       aria-label={title ?? a.label}
     >

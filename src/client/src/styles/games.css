@@ -247,7 +247,7 @@
 .chimney .estimates { grid-template-columns: repeat(auto-fit, minmax(20em, 1fr)); width: min(64em, 100%); font-size: 0.85em; gap: 0.3em 0.8em; }
 
 /* ---------- Odd Elf Out ---------- */
-.odd-clues { list-style: none; margin: 0.4em 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 0.7em; width: min(78em, 100%); }
+.odd-clues { list-style: none; margin: 0.4em 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5em, 1fr)); gap: 0.7em; width: min(78em, 100%); }
 .odd-clue {
   position: relative; display: grid; justify-items: center; gap: 0.15em; padding: 0.5em 0.8em 0.6em; border-radius: var(--radius-m);
   background: rgb(0 0 0 / 0.25); border: 0.2em solid transparent; animation: rise 0.45s backwards; transition: transform 0.4s, border-color 0.4s;
