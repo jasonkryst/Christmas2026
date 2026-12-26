@@ -219,7 +219,19 @@
   display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 0.9rem; border: 0; border-radius: 1rem;
   background: var(--kraft); color: var(--pine-deep); font: inherit; text-align: left; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
   animation: toast-in 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.3); cursor: pointer; overflow-wrap: anywhere;
+  touch-action: none; user-select: none; -webkit-user-select: none; /* the toast owns its swipe, not the page or game */
 }
+.note-toast__text { flex: 1; min-width: 0; }
+.note-toast__close {
+  flex: none; align-self: flex-start; width: 44px; height: 44px; margin: -0.5rem -0.6rem -0.5rem 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--pine-deep); font-size: 1.7rem; line-height: 1; cursor: pointer;
+}
+.note-toast__close:active { background: rgb(0 0 0 / 0.08); }
+/* Mid-game: smaller, and at most two lines so it covers less of the controls. */
+.note-toast--compact { padding: 0.45rem 0.7rem; font-size: 0.9rem; gap: 0.5rem; }
+.note-toast--compact .note-toast__text { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.note-toast--compact strong { display: inline; margin-right: 0.35em; }
+.note-toast--compact .note-toast__close { width: 40px; height: 40px; margin: -0.35rem -0.5rem -0.35rem 0; }
 .note-toast strong { display: block; color: var(--cranberry); }
 .note-toast__anon { font-size: 1.8rem; }
 @keyframes toast-in { from { transform: translateY(-120%); } }
