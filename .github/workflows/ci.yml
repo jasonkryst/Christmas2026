@@ -1,10 +1,15 @@
 name: CI
 
+# Required checks for main (see docs/ci-cd.md and the "Protect main" ruleset). Every job runs on
+# every pull request (no path filters), so a required check is never left waiting.
+# Images: each push to main publishes ghcr.io/<owner>/christmas2026:main and :sha-<short>;
+# version tags and :latest come from release.yml when a release is cut.
+
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -14,33 +19,89 @@ concurrency:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
+  pr-title:
+    name: PR title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Conventional commit title (it becomes the squash commit and the release notes)
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([a-z0-9._/-]+\))?!?: .+'
+          if [[ "$TITLE" =~ $re ]]; then
+            echo "ok: $TITLE"
+          else
+            echo "::error::PR title must start with a conventional type, e.g. 'feat: new game' or 'fix(phone): toast covers buttons'. Got: $TITLE"
+            exit 1
+          fi
+
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+
+  secret-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Secret scanning (gitleaks)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
+
   server:
     name: Server (build + tests)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release --logger "trx;LogFileName=results.trx"
-      - uses: actions/upload-artifact@v7
+      - name: Vulnerable NuGet packages
+        run: |
+          dotnet list package --vulnerable --include-transitive 2>&1 | tee "$RUNNER_TEMP/vuln.txt"
+          if grep -qiE '\b(High|Critical)\b' "$RUNNER_TEMP/vuln.txt"; then
+            echo "::error::A NuGet package has a known High/Critical vulnerability."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: test-results
           path: '**/TestResults/*.trx'
+          if-no-files-found: ignore
 
   client:
     name: Client (typecheck + lint + build)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: src/client
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -48,39 +109,106 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      - name: npm audit (production dependencies, high and above)
+        run: npm audit --omit=dev --audit-level=high
 
   image:
     name: Docker image
     needs: [server, client]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
+      security-events: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - name: Resolve app version
+        run: |
+          BASE=$(dotnet msbuild src/server/NorthPole.Api/NorthPole.Api.csproj -getProperty:Version -nologo | tr -d '\r\n')
+          if ! [[ "$BASE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "::error::unexpected Version: $BASE"; exit 1; fi
+          echo "APP_VERSION=${BASE}-ci.${GITHUB_RUN_NUMBER}+${GITHUB_SHA}" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/christmas2026" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build image (amd64, for the checks)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: christmas2026:ci
+          build-args: APP_VERSION=${{ env.APP_VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Container smoke test (starts against Postgres and answers /api/health)
+        run: |
+          docker network create smoke
+          docker run -d --name smoke-db --network smoke -e POSTGRES_DB=northpole -e POSTGRES_USER=northpole -e POSTGRES_PASSWORD=smoke postgres:17-alpine
+          for _ in $(seq 1 30); do docker exec smoke-db pg_isready -h 127.0.0.1 -U northpole -d northpole >/dev/null 2>&1 && break; sleep 2; done
+          docker run -d --name smoke-app --network smoke -p 18080:8080 \
+            -e ConnectionStrings__Default="Host=smoke-db;Port=5432;Database=northpole;Username=northpole;Password=smoke" \
+            -e Admin__Username=admin -e Admin__Password=smoke-test-password christmas2026:ci
+          for _ in $(seq 1 30); do
+            if body=$(curl -fsS http://127.0.0.1:18080/api/health); then
+              echo "$body"
+              echo "$body" | grep -q '"status":"ok"' || { echo "::error::unexpected health response"; exit 1; }
+              echo "$body" | grep -q "\"version\":\"${APP_VERSION%%+*}" || { echo "::error::image does not report version $APP_VERSION"; exit 1; }
+              curl -fsS http://127.0.0.1:18080/ | grep -q '<div id="root">' || { echo "::error::client not served"; exit 1; }
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::container did not become healthy"; docker logs smoke-app; exit 1
+      - name: Smoke test cleanup
+        if: always()
+        run: docker rm -f smoke-app smoke-db >/dev/null 2>&1; docker network rm smoke >/dev/null 2>&1 || true
+
+      - name: Vulnerability gate (fixable CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: christmas2026:ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: 1
+      - name: Full vulnerability report (SARIF)
+        if: always()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: christmas2026:ci
+          format: sarif
+          output: trivy-results.sarif
+          skip-setup-trivy: true
+      - name: Upload to the Security tab
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy
+
       - name: Log in to GitHub Container Registry
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository_owner }}/christmas2026
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,format=long,prefix=
-            type=sha,prefix=sha-
-            type=semver,pattern={{version}}
-      - uses: docker/build-push-action@v7
+      - name: Push :main and :sha-<short> (multi-arch)
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          push: true
+          provenance: true
+          sbom: true
+          platforms: linux/amd64,linux/arm64
+          build-args: APP_VERSION=${{ env.APP_VERSION }}
+          tags: |
+            ${{ env.IMAGE }}:main
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          platforms: linux/amd64,linux/arm64

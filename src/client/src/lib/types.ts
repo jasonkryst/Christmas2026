@@ -92,6 +92,7 @@ export interface RoomEvent {
 
 export interface AppConfig {
   hostPinRequired: boolean
+  version: string
   maxPlayers: number
   maxNameLength: number
   avatars: string[]

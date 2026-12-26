@@ -1,0 +1,7 @@
+<Project>
+  <!-- One version for every project. release-please bumps the line below; CI and the Docker
+       build stamp InformationalVersion with build details (see .github/workflows). -->
+  <PropertyGroup>
+    <Version>1.0.0</Version> <!-- x-release-please-version -->
+  </PropertyGroup>
+</Project>

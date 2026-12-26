@@ -1,10 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Snowfall } from '../components/Snowfall'
 
 export function Home() {
   const nav = useNavigate()
   const [code, setCode] = useState('')
+  const [version, setVersion] = useState<string | null>(null)
+  useEffect(() => {
+    fetch('/api/health').then((r) => r.json()).then((h: { version?: string }) => setVersion(h.version ?? null)).catch(() => {})
+  }, [])
   return (
     <div className="home">
       <Snowfall density={0.6} />
@@ -33,6 +37,7 @@ export function Home() {
           <Link to="/hall-of-fame">Hall of Fame</Link>
           <Link to="/admin">Admin</Link>
         </nav>
+        {version && <p className="home__version muted small">v{version}</p>}
       </main>
     </div>
   )

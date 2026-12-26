@@ -67,7 +67,7 @@ docker compose pull && docker compose up -d
 
 Database migrations run automatically on startup. Note that restarting the app ends any party in progress, so don't update mid-game.
 
-To pin a specific build, set `APP_TAG=<commit sha>` in `.env`. Every push to `main` publishes `latest`, `<full sha>` and `sha-<short sha>` tags.
+`latest` is the newest **release**. To pin or roll back, set `APP_TAG=1.2.3` (or `1.2`, which follows patch releases) in `.env`. `main` follows every merge, before it's released. See [ci-cd.md](ci-cd.md#image-tags-for-app_tag-in-env) for all the tags and how releases are cut.
 
 ## Backups
 

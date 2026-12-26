@@ -1,8 +1,14 @@
 version: 2
+# Titles use conventional prefixes so they pass the "PR title" check and land in the changelog
+# correctly: runtime dependency bumps are fix(deps) (they ship a release), tooling is chore(deps).
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule: { interval: monthly }
+    commit-message: { prefix: "fix", prefix-development: "chore", include: scope }
+    groups:
+      nuget-minor:
+        update-types: [minor, patch]
     ignore:
       # Stay on .NET 10 LTS packages until we deliberately upgrade the runtime.
       - dependency-name: "Microsoft.*"
@@ -12,9 +18,25 @@ updates:
   - package-ecosystem: npm
     directory: /src/client
     schedule: { interval: monthly }
+    commit-message: { prefix: "fix", prefix-development: "chore", include: scope }
+    groups:
+      npm-minor:
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    commit-message: { prefix: "ci", include: scope }
+    groups:
+      actions:
+        patterns: ["*"]
   - package-ecosystem: docker
     directory: /
     schedule: { interval: monthly }
+    commit-message: { prefix: "fix", include: scope }
+    ignore:
+      # The app targets net10.0: a .NET 11 runtime image can't run it (major versions don't
+      # roll forward). Upgrade the TargetFramework and the images together, deliberately.
+      - dependency-name: "dotnet/sdk"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet/aspnet"
+        update-types: ["version-update:semver-major"]
