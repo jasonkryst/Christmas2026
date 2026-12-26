@@ -18,7 +18,7 @@ Ideas for new mini-games for Holiday Party Night's Christmas edition, written on
 - **Memory:** Shelf Shuffle
 - **Push your luck:** Cookie Jar Dare
 
-Many of these re-skin well for the other editions. See also the holiday epics in [`docs/epics/`](epics/): the [seasons foundation](epics/00-seasons-foundation.md), [Easter](epics/easter.md) and [Thanksgiving](epics/thanksgiving.md) and [Halloween](epics/halloween.md).
+Many of these re-skin well for the other editions. See also the holiday epics in [`docs/epics/`](epics/): the [seasons foundation](epics/00-seasons-foundation.md), [Easter](epics/easter.md) and [Thanksgiving](epics/thanksgiving.md), [Halloween](epics/halloween.md) and [New Year's Eve](epics/new-years-eve.md).
 
 Every idea below fits the existing engine (`GameModule`: phases, `OnAction`, separate TV and phone views) and needs no new infrastructure unless it says so.
 
