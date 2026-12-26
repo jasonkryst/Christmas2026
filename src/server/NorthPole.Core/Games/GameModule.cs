@@ -31,6 +31,12 @@ public abstract class GameModule
 
     public DateTimeOffset? PhaseEndsAt { get; private set; }
 
+    /// <summary>True while the phase's end time must stay secret (e.g. a hidden catch moment): no timer is sent.</summary>
+    protected virtual bool PhaseTimerIsSecret => false;
+
+    /// <summary>What the TV and phones are told about the phase timer.</summary>
+    public DateTimeOffset? VisiblePhaseEndsAt => PhaseTimerIsSecret ? null : PhaseEndsAt;
+
     public bool IsFinished { get; private set; }
 
     internal void Attach(RoundContext ctx) => Ctx = ctx;

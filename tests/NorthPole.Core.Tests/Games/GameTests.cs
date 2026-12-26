@@ -617,3 +617,79 @@ public class ShelfShuffleTests
         Assert.NotEqual(NorthPole.Core.Rooms.RoomStage.Playing, h.Room.Stage); // game over after 5 shelves
     }
 }
+
+public class CookieJarTests
+{
+    private const string Id = NorthPole.Core.Games.CookieJar.CookieJarGame.GameId;
+
+    private static NorthPole.Core.Games.CookieJar.CookieJarGame Game(Harness h) =>
+        (NorthPole.Core.Games.CookieJar.CookieJarGame)h.Room.CurrentModule!;
+
+    private static double Until(Harness h, string phase, double max = 40)
+    {
+        var waited = 0.0;
+        while (h.Phase != phase && waited < max) { h.Wait(0.1); waited += 0.1; }
+        Assert.Equal(phase, h.Phase);
+        return waited;
+    }
+
+    [Fact]
+    public void Pot_StartsAtZeroAndClimbsFasterOverTime()
+    {
+        Assert.Equal(0, NorthPole.Core.Games.CookieJar.CookieJarGame.Pot(0));
+        var a = NorthPole.Core.Games.CookieJar.CookieJarGame.Pot(5) - NorthPole.Core.Games.CookieJar.CookieJarGame.Pot(0);
+        var b = NorthPole.Core.Games.CookieJar.CookieJarGame.Pot(10) - NorthPole.Core.Games.CookieJar.CookieJarGame.Pot(5);
+        Assert.True(b > a);
+        Assert.Equal(0, NorthPole.Core.Games.CookieJar.CookieJarGame.Pot(7.3) % 10);
+    }
+
+    [Fact]
+    public void CookieJar_CaughtPlayersGetNothing_StashersKeepTheirCookies_BravestGetsBonus()
+    {
+        var h = new Harness().WithPlayers("Early", "Brave", "Greedy").StartGame(Id);
+        Until(h, "grab", 4);
+        var catchAt = Game(h).CatchAfterForTests;
+        // The secret catch time is nowhere in what the TV or phones receive.
+        Assert.False(h.HostRound().GetProperty("finalPot").ValueKind == System.Text.Json.JsonValueKind.Number);
+        Assert.False(h.PlayerRound(h.P("Greedy")).GetProperty("finalPot").ValueKind == System.Text.Json.JsonValueKind.Number);
+        var opts = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        Assert.Equal(0, System.Text.Json.JsonSerializer.SerializeToElement(h.Room.HostView(), opts).GetProperty("phaseEndsAt").GetInt64());
+        Assert.Equal(0, System.Text.Json.JsonSerializer.SerializeToElement(h.Room.PlayerView(h.P("Greedy").Id), opts).GetProperty("phaseEndsAt").GetInt64());
+
+        h.Wait(Math.Min(1.0, catchAt / 3));
+        h.Act(h.P("Early"), "stash", new { });
+        h.Wait(Math.Min(1.0, catchAt / 3));
+        h.Act(h.P("Brave"), "stash", new { });
+        var early = h.PlayerRound(h.P("Early")).GetProperty("myStash").GetInt32();
+        var brave = h.PlayerRound(h.P("Brave")).GetProperty("myStash").GetInt32();
+        Assert.True(brave >= early);
+        Assert.Equal("grab", h.Phase); // Greedy is still in
+
+        Until(h, "result", catchAt + 1);
+        var host = h.HostRound();
+        Assert.True(host.GetProperty("caught").GetBoolean());
+        Assert.Equal(NorthPole.Core.Games.CookieJar.CookieJarGame.Pot(catchAt), host.GetProperty("finalPot").GetInt32());
+        Assert.Equal(0, h.P("Greedy").Score);
+        Assert.Equal(early + (early == brave ? 200 : 0), h.P("Early").Score);
+        Assert.Equal(brave + (brave > 0 ? 200 : 0), h.P("Brave").Score);
+    }
+
+    [Fact]
+    public void CookieJar_EveryoneStashed_EndsTheJarEarly_ThenAllJarsPlay()
+    {
+        var h = new Harness().WithPlayers("A", "B").StartGame(Id);
+        for (var jar = 0; jar < 5; jar++)
+        {
+            Assert.Equal(jar, h.HostRound().GetProperty("index").GetInt32());
+            Until(h, "grab", 4);
+            h.Act(h.P("A"), "stash", new { });
+            h.Act(h.P("A"), "stash", new { }); // a second tap does nothing
+            h.Act(h.P("B"), "stash", new { });
+            Assert.Equal("result", h.Phase);
+            Assert.False(h.HostRound().GetProperty("caught").GetBoolean());
+            if (jar < 4) Until(h, "ready", 7);
+        }
+        h.Wait(7);
+        Assert.NotEqual(NorthPole.Core.Rooms.RoomStage.Playing, h.Room.Stage);
+    }
+}
