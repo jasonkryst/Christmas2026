@@ -11,6 +11,7 @@ import { GAMES } from '../games'
 import { useCountdown } from '../lib/clock'
 import { musicEnabled, playCue, setMusicLevel, startMusic, stopMusic } from '../lib/sound'
 import type { HostPlayer, HostView } from '../lib/types'
+import { useWords } from '../lib/edition'
 
 interface Props {
   view: HostView
@@ -113,12 +114,13 @@ function joinUrl(code: string) {
 }
 
 function Lobby({ view }: { view: HostView }) {
+  const w = useWords()
   const head = view.players.find((p) => p.isHeadElf)
   const url = joinUrl(view.roomCode)
   return (
     <section className="lobby">
       <div className="lobby__join">
-        <h1 className="lobby__title">North Pole<br />Party Night</h1>
+        <h1 className="lobby__title">{w('titleTop')}<br />{w('titleBottom')}</h1>
         <p className="lobby__how">Grab your phone and scan, or visit <strong>{window.location.host}</strong></p>
         <div className="lobby__codewrap">
           <QrCode text={url} size={240} />
@@ -129,11 +131,11 @@ function Lobby({ view }: { view: HostView }) {
         </div>
       </div>
       <div className="lobby__status">
-        {view.players.length === 0 && <p className="lobby__waiting">Waiting for the first elf to arrive…</p>}
+        {view.players.length === 0 && <p className="lobby__waiting">{w('lobbyWaiting')}</p>}
         {view.players.length > 0 && (
           <>
-            <p className="lobby__count">{view.players.length} of {view.maxPlayers} elves are here</p>
-            <p className="lobby__waiting">{head ? <><strong>{head.name}</strong> is the Head Elf and starts the party from their phone.</> : 'Waiting for the Head Elf to reconnect…'}</p>
+            <p className="lobby__count">{view.players.length} of {view.maxPlayers} {w('players')} are here</p>
+            <p className="lobby__waiting">{head ? <><strong>{head.name}</strong> is the {w('host')} and starts the party from their phone.</> : `Waiting for the ${w('host')} to reconnect…`}</p>
           </>
         )}
         <ol className="lobby__playlist" aria-label="Tonight's games">
@@ -231,13 +233,14 @@ function Awards({ view }: { view: HostView }) {
 }
 
 function PodiumSteps({ view }: { view: HostView }) {
+  const w = useWords()
   const ranked = view.ranking.map((id) => view.players.find((p) => p.id === id)!).filter(Boolean)
   const [a, b, c] = ranked
   const rest = ranked.slice(3)
   return (
     <section className="podium">
       <Confetti run />
-      <h1 className="podium__title">{a ? `${a.name} wins Christmas!` : 'What a party!'}</h1>
+      <h1 className="podium__title">{a ? w('winTv', { name: a.name }) : 'What a party!'}</h1>
       <div className="podium__steps">
         {[b, a, c].map((p, i) => p && (
           <div key={p.id} className={`podium__step podium__step--${['second', 'first', 'third'][i]}`}>
@@ -253,7 +256,7 @@ function PodiumSteps({ view }: { view: HostView }) {
           {rest.map((p) => <li key={p.id}><Avatar id={p.avatar} size={40} /> {p.name} <span>{p.score.toLocaleString()}</span></li>)}
         </ol>
       )}
-      <p className="muted">The Head Elf can start another party from their phone.</p>
+      <p className="muted">The {w('host')} can start another party from their phone.</p>
     </section>
   )
 }

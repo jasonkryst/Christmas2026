@@ -3,6 +3,7 @@ import { Avatar } from '../components/Avatar'
 import type { Who } from '../lib/types'
 import { Verdict, Waiting, pts } from './shared'
 import type { GameUi, HostGameProps, PlayerGameProps } from './types'
+import { useWords } from '../lib/edition'
 
 const bucks = (n: number) => `🪙 ${n.toLocaleString()}`
 const signed = (n: number) => (n >= 0 ? `+${n.toLocaleString()}` : `−${Math.abs(n).toLocaleString()}`)
@@ -10,6 +11,7 @@ const signed = (n: number) => (n >= 0 ? `+${n.toLocaleString()}` : `−${Math.ab
 interface Saving { player: Who; bucks: number; points: number; gifts: string[] }
 
 function Host({ view, round }: HostGameProps) {
+  const w = useWords()
   if (round?.savings) {
     const rows: Saving[] = round.savings
     return (
@@ -19,7 +21,7 @@ function Host({ view, round }: HostGameProps) {
           {rows.map((r) => (
             <li key={r.player.id}>
               <Avatar id={r.player.avatar} size={40} />
-              <span className="grow">{r.player.name}<small className="auction__gifts">{r.gifts.length ? ` · won ${r.gifts.join(', ')}` : ' · no gifts'}</small></span>
+              <span className="grow">{r.player.name}<small className="auction__gifts">{r.gifts.length ? ` · won ${r.gifts.join(', ')}` : ` · no ${w('auctionItems')}`}</small></span>
               <span className="estimates__guess">{bucks(r.bucks)}</span>
               <span className="estimates__pts">{pts(r.points)}</span>
             </li>
@@ -60,7 +62,7 @@ function Host({ view, round }: HostGameProps) {
             <div className="auction__result">
               {round.winner
                 ? <p className="auction__winner"><Avatar id={round.winner.player.avatar} size={48} /> <strong>{round.winner.player.name}</strong> won it for {bucks(round.winner.amount)}</p>
-                : <p className="auction__winner">Nobody bid! It goes back to the North Pole.</p>}
+                : <p className="auction__winner">{w('auctionNobody')}</p>}
               <p className={`auction__gift ${good ? 'is-good' : 'is-bad'}`}>It's… {round.gift}! <span>{signed(round.value)} pts</span></p>
               {round.bids?.length > 1 && <p className="muted">Bids: {round.bids.map((b: { player: Who; amount: number }) => `${b.player.name} ${b.amount}`).join(' · ')}</p>}
             </div>
@@ -76,11 +78,12 @@ function Player(props: PlayerGameProps) {
 }
 
 function Inner({ view, round, act }: PlayerGameProps) {
+  const w = useWords()
   const [amount, setAmount] = useState(0)
   if (round?.savings != null) {
     return (
       <div className="stack center">
-        <Verdict good>{round.gifts.length ? `You won ${round.gifts.length} gift${round.gifts.length > 1 ? 's' : ''}!` : 'Thrifty elf!'}</Verdict>
+        <Verdict good>{round.gifts.length ? `You won ${round.gifts.length} ${w(round.gifts.length > 1 ? 'auctionItems' : 'auctionItem')}!` : w('auctionThrifty')}</Verdict>
         <p className="muted">{bucks(round.bucks)} left over</p>
         <p className="phone__score">{pts(round.savings)} savings</p>
       </div>

@@ -6,6 +6,8 @@
   min-height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr auto;
+  /* minmax(0, …): wide children (the scrolling reaction strip) must scroll, not widen the page. */
+  grid-template-columns: minmax(0, 1fr);
   max-width: 560px;
   margin: 0 auto;
 }
@@ -20,22 +22,28 @@
 .phone__me strong { font-family: var(--font-display); font-size: var(--step-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phone__me span { color: var(--gilt); font-weight: 700; font-size: var(--step--1); }
 .phone__code { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.15em; color: var(--kraft); }
-/* Bottom padding keeps the last button clear of the floating 💌/😀 buttons (fixed, ~3.7rem tall with their offset). */
-.phone__main { padding: 1.2rem 1rem calc(5rem + var(--safe-bottom)); display: grid; align-content: start; gap: 1rem; }
+/* The dock is in the flow (sticky), so the page only needs ordinary breathing room at the bottom. */
+.phone__main { padding: 1.2rem 1rem 1.5rem; display: grid; align-content: start; gap: 1rem; }
 .phone__main h1 { font-size: var(--step-3); }
 .phone__bigicon { font-size: 5rem; line-height: 1; }
 .phone__lobby { padding-top: 1rem; }
 .phone__score { font-size: var(--step-1); font-weight: 700; }
-.phone__elf {
+.phone__dock {
   position: sticky;
   bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1rem calc(0.6rem + var(--safe-bottom));
+  z-index: 30;
+  padding-bottom: var(--safe-bottom);
   background: var(--pine-deep);
   box-shadow: 0 -8px 20px rgb(0 0 0 / 0.25);
 }
+.phone__elf {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+.phone__dockrow { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem 0.35rem 0.4rem; }
 .phone__elfbadge { flex: 1; font-weight: 700; color: var(--gilt); white-space: nowrap; }
 
 .bignum { font-family: var(--font-display); font-weight: 800; font-size: 6rem; line-height: 1; color: var(--gilt); }
@@ -153,3 +161,29 @@
 .missioncard__body { flex: 1; min-width: 0; }
 .missioncard__judge { display: flex; gap: 0.4rem; margin-top: 0.45rem; }
 .missioncard__judge .key--small { flex: 1; min-height: 40px; padding: 0.3em 0.5em; font-size: 0.95rem; white-space: nowrap; }
+
+/* Host lobby: theme switcher, quick picks and ordering */
+.theme-pick { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.theme-pick legend { font-weight: 700; color: var(--kraft); margin-bottom: 0.4rem; }
+.theme-pick__opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+.theme-pick__opt {
+  display: grid; justify-items: center; gap: 0.1rem;
+  min-height: 3.2rem; padding: 0.55rem 0.6rem;
+  border-radius: var(--radius-m); border: 3px solid transparent;
+  background: rgb(0 0 0 / 0.18); color: var(--frost);
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.theme-pick__opt small { font-weight: 400; font-size: 0.75rem; color: var(--gilt); }
+.theme-pick__opt.is-suggested { border-style: dashed; border-color: rgb(242 181 58 / 0.6); }
+.theme-pick__opt.is-on { border-style: solid; border-color: var(--gilt); background: rgb(242 181 58 / 0.14); }
+.theme-pick__why { margin: 0; }
+.picker__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.picker__toolslabel { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: rgb(234 246 255 / 0.6); min-width: 5.2rem; }
+.picker__tools .chip { min-height: 2.4rem; }
+.picker__badge {
+  justify-self: start; margin: 0.15rem 0;
+  font-size: 0.72rem; padding: 0.05rem 0.45rem; border-radius: 999px;
+  background: rgb(255 255 255 / 0.12); color: var(--kraft);
+}
+.picker__more { justify-self: center; padding: 0.5rem; }
+.linkish { border: 0; background: none; color: var(--gilt); text-decoration: underline; font: inherit; cursor: pointer; }

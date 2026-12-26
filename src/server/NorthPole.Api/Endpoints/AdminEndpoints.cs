@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using NorthPole.Api.Persistence;
 using NorthPole.Api.Security;
+using NorthPole.Core.Editions;
 using NorthPole.Core.Rooms;
 using NorthPole.Data;
 using NorthPole.Data.Entities;
@@ -15,7 +16,7 @@ namespace NorthPole.Api.Endpoints;
 public static class AdminEndpoints
 {
     public sealed record LoginRequest(string? Username, string? Password);
-    public sealed record ContentRequest(string? GameType, string? Prompt, string? Answer, List<string>? Alternates, string? Note, List<string>? Tags, bool? Enabled);
+    public sealed record ContentRequest(string? GameType, string? Prompt, string? Answer, List<string>? Alternates, string? Note, List<string>? Tags, bool? Enabled, List<string>? Editions = null);
     public sealed record ImportRequest(string? GameType, List<ContentRequest>? Items, bool ReplaceExisting = false);
     public sealed record CreateAdminRequest(string? Username, string? Password);
     public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
@@ -36,10 +37,11 @@ public static class AdminEndpoints
         admin.MapGet("/me", (ClaimsPrincipal user) => Results.Ok(new { username = user.Identity!.Name }));
 
         // ---- content
-        admin.MapGet("/content", async (string? gameType, string? q, bool? enabled, AppDbContext db, CancellationToken ct) =>
+        admin.MapGet("/content", async (string? gameType, string? q, bool? enabled, string? edition, AppDbContext db, CancellationToken ct) =>
         {
             var query = db.Content.AsNoTracking().AsQueryable();
             if (!string.IsNullOrWhiteSpace(gameType)) query = query.Where(c => c.GameType == gameType);
+            if (!string.IsNullOrWhiteSpace(edition)) query = query.Where(c => c.Editions.Count == 0 || c.Editions.Contains(edition));
             if (enabled is not null) query = query.Where(c => c.Enabled == enabled);
             if (!string.IsNullOrWhiteSpace(q))
             {
@@ -52,13 +54,18 @@ public static class AdminEndpoints
 
         admin.MapGet("/content/summary", async (AppDbContext db, RoomManager rooms, CancellationToken ct) =>
         {
-            var counts = await db.Content.AsNoTracking().GroupBy(c => c.GameType)
-                .Select(g => new { gameType = g.Key, total = g.Count(), enabled = g.Count(c => c.Enabled) }).ToListAsync(ct);
-            return Results.Ok(rooms.Catalog.ContentTypes.Select(info => new
+            var rows = await db.Content.AsNoTracking().Select(c => new { c.GameType, c.Enabled, c.Editions }).ToListAsync(ct);
+            return Results.Ok(rooms.Catalog.ContentTypes.Select(info =>
             {
-                game = info,
-                total = counts.FirstOrDefault(c => c.gameType == info.Id)?.total ?? 0,
-                enabled = counts.FirstOrDefault(c => c.gameType == info.Id)?.enabled ?? 0,
+                var mine = rows.Where(r => r.GameType == info.Id).ToList();
+                return new
+                {
+                    game = info,
+                    total = mine.Count,
+                    enabled = mine.Count(r => r.Enabled),
+                    // Enabled items each edition can use (items for every edition count everywhere).
+                    byEdition = EditionCatalog.Shared.All.ToDictionary(e => e.Id, e => mine.Count(r => r.Enabled && (r.Editions.Count == 0 || r.Editions.Contains(e.Id)))),
+                };
             }));
         });
 
@@ -82,6 +89,7 @@ public static class AdminEndpoints
             entry.Alternates = v.Alternates;
             entry.Note = v.Note;
             entry.Tags = v.Tags;
+            if (req.Editions is not null) entry.Editions = v.Editions;
             entry.Enabled = req.Enabled ?? entry.Enabled;
             entry.UpdatedAt = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(ct);
@@ -101,7 +109,7 @@ public static class AdminEndpoints
             var q = db.Content.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(gameType)) q = q.Where(c => c.GameType == gameType);
             var items = await q.OrderBy(c => c.GameType).ThenBy(c => c.CreatedAt)
-                .Select(c => new ContentRequest(c.GameType, c.Prompt, c.Answer, c.Alternates, c.Note, c.Tags, c.Enabled))
+                .Select(c => new ContentRequest(c.GameType, c.Prompt, c.Answer, c.Alternates, c.Note, c.Tags, c.Enabled, c.Editions))
                 .ToListAsync(ct);
             return Results.Ok(items);
         });
@@ -133,6 +141,26 @@ public static class AdminEndpoints
             var added = await DatabaseSeeder.RestoreSeedAsync(db, gameType, ct);
             await cache.ReloadAsync(ct);
             return Results.Ok(new { added });
+        });
+
+        // ---- editions (themes): calendar windows, fallback, forcing, host choice, default games
+        admin.MapGet("/editions", (EditionService editions, RoomManager rooms) => Results.Ok(EditionsView(editions, rooms)));
+
+        admin.MapPut("/editions", async (HttpRequest http, EditionService editions, RoomManager rooms, CancellationToken ct) =>
+        {
+            EditionSettings? next;
+            try { next = await System.Text.Json.JsonSerializer.DeserializeAsync<EditionSettings>(http.Body, EditionService.Json, ct); }
+            catch (System.Text.Json.JsonException) { return Results.BadRequest(new { error = "Those settings couldn't be read." }); }
+            if (next is null) return Results.BadRequest(new { error = "No settings sent." });
+            if (await editions.SaveAsync(next, ct) is { } error) return Results.BadRequest(new { error });
+            return Results.Ok(EditionsView(editions, rooms));
+        });
+
+        // "Preview as date": which edition a party created on that date would get, and why. Changes nothing.
+        admin.MapGet("/editions/preview", (string? date, EditionService editions) =>
+        {
+            if (!DateOnly.TryParse(date, System.Globalization.CultureInfo.InvariantCulture, out var d)) return Results.BadRequest(new { error = "Pick a date." });
+            return Results.Ok(DecisionView(editions.Decide(d)));
         });
 
         // ---- game history
@@ -260,12 +288,69 @@ public static class AdminEndpoints
         return Results.Ok(new { username = user.Username });
     }
 
+    private static object DecisionView(EditionDecision d) => new
+    {
+        edition = d.Edition.Id,
+        label = d.Edition.Label,
+        emoji = d.Edition.Emoji,
+        source = d.Source,
+        reason = d.Reason,
+        inSeason = d.InSeason.Select(c => new { edition = c.Edition.Id, label = c.Edition.Label, anchor = c.Anchor, start = c.Start, end = c.End, daysFromAnchor = c.DaysFromAnchor }),
+    };
+
+    private static object EditionsView(EditionService svc, RoomManager rooms)
+    {
+        var s = svc.Settings;
+        var r = svc.Resolver;
+        var today = svc.Today;
+        var next = r.NextChange(s, today, DateTimeOffset.UtcNow);
+        object? Dates(EditionCalendar? c, int year)
+        {
+            if (c is null || !DateRule.TryParse(c.Anchor, out var a, out _) || !DateRule.TryParse(c.Start, out var st, out _) || !DateRule.TryParse(c.End, out var en, out _)) return null;
+            var start = st.In(year);
+            var end = en.In(year);
+            if (end < start) end = en.In(year + 1);
+            return new { start, anchor = a.In(year), end };
+        }
+        return new
+        {
+            settings = s,
+            envPin = svc.EnvPin,
+            today,
+            now = DecisionView(svc.Decide()),
+            next = next is { } n ? new { date = n.Date, edition = n.Edition.Id, label = n.Edition.Label, emoji = n.Edition.Emoji } : null,
+            games = rooms.Catalog.All.Select(g => new { g.Id, g.Name, g.Icon }),
+            editions = svc.Catalog.All.Select(e =>
+            {
+                var cal = r.CalendarOf(s, e);
+                return new
+                {
+                    id = e.Id,
+                    name = e.Name,
+                    label = e.Label,
+                    emoji = e.Emoji,
+                    enabled = r.IsEnabled(s, e),
+                    calendar = cal,
+                    defaultCalendar = e.Calendar,
+                    thisYear = Dates(cal, today.Year),
+                    nextYear = Dates(cal, today.Year + 1),
+                    games = r.GamesOf(s, e),
+                    defaultGames = e.Games,
+                    gameNames = rooms.Catalog.All.ToDictionary(g => g.Id, g => e.Skin(g).Name),
+                };
+            }),
+        };
+    }
+
     private static ContentEntry? Validate(ContentRequest req, RoomManager rooms, out string? error)
     {
         error = null;
         static List<string> Clean(List<string>? xs) => (xs ?? []).Select(x => x?.Trim() ?? "").Where(x => x.Length > 0).Distinct().Take(20).ToList();
         if (string.IsNullOrWhiteSpace(req.GameType) || !rooms.Catalog.ContentTypes.Any(t => t.Id == req.GameType)) { error = "Unknown game type."; return null; }
         if (string.IsNullOrWhiteSpace(req.Prompt)) { error = "Prompt is required."; return null; }
+        // No editions given (e.g. an export from before editions): Christmas, like all content back then.
+        var editions = req.Editions is null ? [EditionCatalog.Christmas] : Clean(req.Editions).Select(e => e.ToLowerInvariant()).ToList();
+        if (editions.FirstOrDefault(e => EditionCatalog.Shared.Find(e) is null) is { } bad) { error = $"Unknown edition '{bad}'."; return null; }
         var entry = new ContentEntry
         {
             GameType = req.GameType.Trim(),
@@ -274,6 +359,7 @@ public static class AdminEndpoints
             Alternates = Clean(req.Alternates),
             Note = string.IsNullOrWhiteSpace(req.Note) ? null : req.Note.Trim(),
             Tags = Clean(req.Tags).Select(t => t.ToLowerInvariant()).ToList(),
+            Editions = editions,
             Enabled = req.Enabled ?? true,
             Source = "admin",
         };

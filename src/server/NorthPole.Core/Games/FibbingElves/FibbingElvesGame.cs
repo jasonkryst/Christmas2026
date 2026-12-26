@@ -101,7 +101,7 @@ public sealed class FibbingElvesGame : GameModule
         }
         if (_fibs.Any(kv => kv.Key != player.Id && AnswerMatcher.AreSimilar(kv.Value, text)))
         {
-            _errors[player.Id] = "Another elf already wrote that one. Get creative!";
+            _errors[player.Id] = Ctx.Word("fibDupe");
             Ctx.MarkDirty();
             return;
         }

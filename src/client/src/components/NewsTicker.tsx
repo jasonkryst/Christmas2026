@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import type { HostView, NewsItem } from '../lib/types'
+import { useEdition, useWords } from '../lib/edition'
 
 interface Interview { quote: string; who: string; from?: string | null }
 interface Slot { key: string; kind: string; text: string; breaking: boolean; interview?: Interview }
@@ -12,7 +13,7 @@ export function tickerVisible(view: HostView) {
 }
 
 /**
- * "North Pole News": a TV-style lower third. Fresh headlines (leader changes, notes to everyone)
+ * The news ticker (named by the edition): a TV-style lower third. Fresh headlines (leader changes, notes to everyone)
  * jump the queue as BREAKING; otherwise it rotates recent news, fun facts and the standings.
  */
 export function NewsTicker({ view, hidden }: { view: HostView; hidden: boolean }) {
@@ -22,17 +23,20 @@ export function NewsTicker({ view, hidden }: { view: HostView; hidden: boolean }
   const seen = useRef(new Set<number>())
   const turn = useRef(0)
   const viewRef = useRef(view)
+  const edition = useEdition()?.id ?? 'christmas'
+  const w = useWords()
   useEffect(() => { viewRef.current = view })
 
   useEffect(() => {
     const load = () => {
-      api<string[]>('/api/ticker-facts').then(setFacts).catch(() => {})
-      api<Interview[]>('/api/ticker-interviews').then(setInterviews).catch(() => {})
+      const q = `?edition=${encodeURIComponent(edition)}`
+      api<string[]>(`/api/ticker-facts${q}`).then(setFacts).catch(() => {})
+      api<Interview[]>(`/api/ticker-interviews${q}`).then(setInterviews).catch(() => {})
     }
     load()
     const id = setInterval(load, 15 * 60 * 1000)
     return () => clearInterval(id)
-  }, [])
+  }, [edition])
 
   // Headlines that existed before the TV loaded aren't "breaking".
   const primed = useRef(false)
@@ -85,9 +89,9 @@ export function NewsTicker({ view, hidden }: { view: HostView; hidden: boolean }
 
   if (!slot || hidden) return <div className="ticker-spacer" />
   return (
-    <div className="ticker" role="marquee" aria-label="North Pole News">
+    <div className="ticker" role="marquee" aria-label={w('newsName')}>
       <span className={`ticker__tab${slot.breaking ? ' ticker__tab--breaking' : ''}${slot.interview ? ' ticker__tab--live' : ''}`}>
-        {slot.breaking ? 'BREAKING' : slot.interview ? <><span className="ticker__dot" aria-hidden="true" />🎤 LIVE</> : 'NORTH POLE NEWS'}
+        {slot.breaking ? 'BREAKING' : slot.interview ? <><span className="ticker__dot" aria-hidden="true" />🎤 LIVE</> : w('newsName').toUpperCase()}
       </span>
       <div className="ticker__track">
         <span key={slot.key} className={`ticker__item ticker__item--${slot.kind}`} style={{ animationDuration: `${seconds}s` }}>

@@ -5,6 +5,7 @@ import type { Who } from '../lib/types'
 import { SPACE, StaticDrawing, drawStroke, paint, useSquareCanvas, type Stroke } from './canvas'
 import { Waiting } from './shared'
 import type { GameUi, HostGameProps, PlayerGameProps } from './types'
+import { useWords } from '../lib/edition'
 
 interface Entry { kind: 'prompt' | 'drawing' | 'guess'; by: Who | null; text: string | null; strokes: Stroke[] | null }
 
@@ -97,15 +98,17 @@ function Player(props: PlayerGameProps) {
 }
 
 function Inner({ view, round, act }: PlayerGameProps) {
+  const w = useWords()
   if (round?.reveal) return <Waiting icon={round.mine ? '👀' : '📺'} title={round.mine ? "It's your chain on the TV!" : 'Watch the TV!'}><p className="muted">See how the message got scrambled.</p></Waiting>
   if (round?.spectating) return <Waiting icon="📺" title="Watch the TV!"><p className="muted">This game started before you joined. You'll be in the next one.</p></Waiting>
   if (round?.steps == null) return null
-  if (round.done) return <Waiting icon="📨" title="Passed on!"><p className="muted">Waiting for the other elves…</p></Waiting>
+  if (round.done) return <Waiting icon="📨" title="Passed on!"><p className="muted">Waiting for the other {w('players')}…</p></Waiting>
   if (view.phase === 'draw') return <DrawStep round={round} act={act} />
   return <GuessStep round={round} act={act} />
 }
 
 function DrawStep({ round, act }: { round: { text: string; step: number; palette: string[]; sourceBy: Who | null; myStrokes: Stroke[] | null }; act: PlayerGameProps['act'] }) {
+  const w = useWords()
   const ref = useRef<HTMLCanvasElement>(null)
   const strokes = useRef<Stroke[]>(round.myStrokes ?? [])
   const current = useRef<Stroke | null>(null)
@@ -130,7 +133,7 @@ function DrawStep({ round, act }: { round: { text: string; step: number; palette
 
   return (
     <div className="stack">
-      <p className="muted small center">{round.step === 0 ? 'Your secret word. Draw it!' : `${round.sourceBy?.name ?? 'An elf'} guessed this. Draw it!`}</p>
+      <p className="muted small center">{round.step === 0 ? 'Your secret word. Draw it!' : `${round.sourceBy?.name ?? `A ${w('player')}`} guessed this. Draw it!`}</p>
       <p className="tele-word">{round.text}</p>
       <canvas
         ref={ref}
@@ -176,10 +179,11 @@ function DrawStep({ round, act }: { round: { text: string; step: number; palette
 }
 
 function GuessStep({ round, act }: { round: { strokes: Stroke[] | null; sourceBy: Who | null }; act: PlayerGameProps['act'] }) {
+  const w = useWords()
   const [text, setText] = useState('')
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); if (text.trim()) act('guess', { text: text.trim() }) }}>
-      <p className="phone-prompt">What did {round.sourceBy?.name ?? 'this elf'} draw?</p>
+      <p className="phone-prompt">What did {round.sourceBy?.name ?? `this ${w('player')}`} draw?</p>
       {round.strokes?.length ? <StaticDrawing strokes={round.strokes} className="easel easel--pad" label="The drawing to guess" /> : <div className="easel easel--pad chain__blank">They left it blank! Make something up 😄</div>}
       <input className="input" maxLength={40} autoComplete="off" enterKeyHint="send" placeholder="It's a…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Your guess" />
       <button className="key key--gilt key--block" disabled={!text.trim()}>Pass it on 📨</button>

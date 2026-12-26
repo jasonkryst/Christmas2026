@@ -29,6 +29,8 @@ public sealed class ContentEntry
     public List<string> Alternates { get; set; } = [];
     public string? Note { get; set; }
     public List<string> Tags { get; set; } = [];
+    /// <summary>Editions that may use this item ("christmas", "party-night"…). Empty = every edition.</summary>
+    public List<string> Editions { get; set; } = [];
     public bool Enabled { get; set; } = true;
     /// <summary>"seed" or "admin".</summary>
     public string Source { get; set; } = "admin";
@@ -45,6 +47,8 @@ public sealed class GameRecord
     public string Status { get; set; } = "playing";
     public List<string> Playlist { get; set; } = [];
     public string Pace { get; set; } = "normal";
+    /// <summary>The party's edition (theme), e.g. "christmas".</summary>
+    public string Edition { get; set; } = "christmas";
     public DateTimeOffset StartedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? EndedAt { get; set; }
     public List<GamePlayerRecord> Players { get; set; } = [];

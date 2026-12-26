@@ -41,6 +41,18 @@ Typed answers are matched forgivingly: case, accents, punctuation, a leading "th
 ### TV preview
 While editing a question, the **TV preview** below the fields shows the real TV screen with your text on it, at 1080p, 1440p or 4K (and "4K @300%", which is what a 4K TV with Windows scaling at 300% reports). For games with a reveal, switch between **Question** and **Answer**. Players and their answers are samples.
 
+## Editions
+
+Which theme new parties get. The top shows today's edition and why ("calendar", "forced by an admin", "pinned by SEASON"), plus the next change.
+
+- **Preview a date:** which edition a party on that date would get. Nothing changes.
+- **Hosts can switch theme in the lobby:** to any enabled edition, only between editions in season, or not at all.
+- **Fallback:** the edition for dates outside every holiday window (Party Night).
+- **Force every new party to:** an edition, optionally until a date and time. Handy for testing or a themed weekend.
+- **Per edition:** enable or disable it, edit its season window (with the computed dates for this year and next), and choose its default games.
+
+If the `SEASON` environment variable is set, the page is read-only. See [editions.md](editions.md).
+
 ## Game rules
 Set how many rounds each game plays and how long players get, within sensible limits. Changes apply from the next game started. The room's "Relaxed" pace still adds 50% on top. **Reset to defaults** clears your changes for that game.
 

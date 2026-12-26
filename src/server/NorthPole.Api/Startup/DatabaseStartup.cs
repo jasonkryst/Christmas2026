@@ -46,6 +46,11 @@ public static class DatabaseStartup
         await app.Services.GetRequiredService<ContentCache>().ReloadAsync();
         await app.Services.GetRequiredService<HostPinService>().InitializeAsync();
         await app.Services.GetRequiredService<GameSettingsStore>().LoadAsync();
+        var editions = app.Services.GetRequiredService<EditionService>();
+        await editions.LoadAsync();
+        // Parties restored while still in the lobby get their host's theme choices back (keeping their games).
+        foreach (var room in app.Services.GetRequiredService<NorthPole.Core.Rooms.RoomManager>().Rooms.Where(r => r.Stage == NorthPole.Core.Rooms.RoomStage.Lobby && !r.EditionLocked))
+            editions.Offer(room, resetPlaylist: false);
     }
 
     private static async Task BootstrapAdminAsync(AppDbContext db, IServiceProvider sp, ILogger log)

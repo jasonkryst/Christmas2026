@@ -1,0 +1,12 @@
+[
+  { "prompt": "It's round and it bounces.", "answer": "A signed basketball", "note": "600" },
+  { "prompt": "It's round and it bounces.", "answer": "A sad, deflated balloon", "note": "-100" },
+  { "prompt": "It beeps when you press it.", "answer": "A brand-new tablet", "note": "900" },
+  { "prompt": "It beeps when you press it.", "answer": "A broken calculator", "note": "-150" },
+  { "prompt": "It smells delicious.", "answer": "A whole pizza, still hot", "note": "500" },
+  { "prompt": "It smells delicious.", "answer": "One garlic clove", "note": "20" },
+  { "prompt": "It's heavy and it clinks.", "answer": "A treasure chest of gold coins", "note": "1000" },
+  { "prompt": "It's heavy and it clinks.", "answer": "A bag of rocks", "note": "-200" },
+  { "prompt": "There are tickets inside!", "answer": "Front-row concert tickets", "note": "800" },
+  { "prompt": "There are tickets inside!", "answer": "Tickets to a three-hour talk about tax forms", "note": "-50" }
+]

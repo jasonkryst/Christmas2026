@@ -1,5 +1,6 @@
 import { Avatar } from '../components/Avatar'
 import type { PlayerView } from '../lib/types'
+import { useWords } from '../lib/edition'
 
 type Run = (cmd: string, data?: unknown) => Promise<void>
 
@@ -25,6 +26,7 @@ export function BetPicker({ view, run }: { view: PlayerView; run: Run }) {
 
 /** The secret mission card, only on the agent's phone. */
 export function MissionCard({ view }: { view: PlayerView }) {
+  const w = useWords()
   const text = view.surprises?.mission
   if (!text) return null
   return (
@@ -33,7 +35,7 @@ export function MissionCard({ view }: { view: PlayerView }) {
       <div>
         <strong>Secret mission (+300)</strong>
         <p>{text}</p>
-        <p className="small">You have this game and the next. Done it? Tell the Head Elf quietly. Don't let anyone see this!</p>
+        <p className="small">You have this game and the next. Done it? Tell the {w('host')} quietly. Don't let anyone see this!</p>
       </div>
     </section>
   )

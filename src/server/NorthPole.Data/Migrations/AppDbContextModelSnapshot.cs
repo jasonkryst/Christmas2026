@@ -87,6 +87,10 @@ namespace NorthPole.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.PrimitiveCollection<List<string>>("Editions")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean");
 
@@ -173,6 +177,11 @@ namespace NorthPole.Data.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Edition")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<DateTimeOffset?>("EndedAt")
                         .HasColumnType("timestamp with time zone");

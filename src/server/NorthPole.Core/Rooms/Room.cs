@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using NorthPole.Core.Abstractions;
 using NorthPole.Core.Content;
+using NorthPole.Core.Editions;
 using NorthPole.Core.Games;
 using NorthPole.Core.Players;
 
@@ -47,7 +48,7 @@ public sealed partial class Room
     private Dictionary<Guid, int> _roundStartScores = [];
     private Dictionary<Guid, Dictionary<string, (int Count, int Points)>> _roundStartTally = [];
 
-    public Room(string code, GameCatalog catalog, IClock clock, IContentSource content, IRoomObserver? observer = null, Random? random = null, IGameSettingsSource? settings = null)
+    public Room(string code, GameCatalog catalog, IClock clock, IContentSource content, IRoomObserver? observer = null, Random? random = null, IGameSettingsSource? settings = null, Edition? edition = null)
     {
         Code = code;
         HostToken = NewToken();
@@ -59,7 +60,8 @@ public sealed partial class Room
         _settings = settings ?? DefaultGameSettings.Instance;
         CreatedAt = LastActivity = clock.Now;
         GameId = Guid.NewGuid();
-        _playlist = catalog.All.Select(g => g.Id).ToList();
+        Edition = edition ?? EditionCatalog.Shared.Default;
+        _playlist = DefaultGames(Edition);
     }
 
     public string Code { get; }
@@ -101,7 +103,7 @@ public sealed partial class Room
 
             var clean = CleanName(name);
             if (clean.Length == 0) return JoinResult.Fail("Please enter a name.");
-            if (_players.Count >= MaxPlayers) return JoinResult.Fail($"This party is full ({MaxPlayers} elves max).");
+            if (_players.Count >= MaxPlayers) return JoinResult.Fail($"This party is full ({MaxPlayers} {Edition.Word("players")} max).");
 
             var player = new Player
             {
@@ -115,7 +117,7 @@ public sealed partial class Room
             _players.Add(player);
             Changed();
             _observer.PlayerJoined(this, player);
-            AddNews("join", $"🎄 {player.Name} just hung their ornament on the tree!", player.Avatar);
+            AddNews("join", Edition.Say("news.join", ("name", player.Name)), player.Avatar);
             MarkDirty();
             return new JoinResult(true, null, player);
         }
@@ -178,7 +180,7 @@ public sealed partial class Room
             if (p is null || Stage != RoomStage.Lobby) return false;
             var clean = CleanName(name);
             if (clean.Length > 0 && !clean.Equals(p.Name, StringComparison.OrdinalIgnoreCase)) p.Name = UniqueName(clean, p);
-            if (Avatars.IsValid(avatar) && avatar != p.Avatar && _players.All(x => x.Avatar != avatar)) p.Avatar = avatar!;
+            if (Edition.IsAvatar(avatar) && avatar != p.Avatar && _players.All(x => x.Avatar != avatar)) p.Avatar = avatar!;
             MarkDirty();
             Changed();
             return true;
@@ -196,7 +198,7 @@ public sealed partial class Room
     {
         lock (_sync)
         {
-            if (HeadElf()?.Id != byPlayer) return "Only the Head Elf can change the party.";
+            if (HeadElf()?.Id != byPlayer) return $"Only the {Host} can change the party.";
             if (Stage != RoomStage.Lobby) return "The party has already started.";
             if (playlist is not null)
             {
@@ -218,12 +220,13 @@ public sealed partial class Room
         lock (_sync)
         {
             Touch();
-            if (HeadElf()?.Id != byPlayer) return "Only the Head Elf can start the party.";
+            if (HeadElf()?.Id != byPlayer) return $"Only the {Host} can start the party.";
             if (Stage != RoomStage.Lobby) return "Already started.";
             if (_playlist.Count == 0) return "Pick at least one game.";
             foreach (var p in _players) p.Score = 0;
             _tally.Clear();
             _awards = [];
+            EditionLocked = true;
             _observer.GameStarted(this, _players.ToList(), _playlist.ToList());
             _roundIndex = -1;
             BeginNextRound();
@@ -237,7 +240,7 @@ public sealed partial class Room
         lock (_sync)
         {
             Touch();
-            if (HeadElf()?.Id != byPlayer) return "Only the Head Elf can do that.";
+            if (HeadElf()?.Id != byPlayer) return $"Only the {Host} can do that.";
             AdvanceCore();
             return null;
         }
@@ -263,7 +266,7 @@ public sealed partial class Room
     {
         lock (_sync)
         {
-            if (HeadElf()?.Id != byPlayer) return "Only the Head Elf can do that.";
+            if (HeadElf()?.Id != byPlayer) return $"Only the {Host} can do that.";
             if (Stage != RoomStage.Finished) return "The party is still going!";
             ResetToLobby();
             return null;
@@ -275,7 +278,7 @@ public sealed partial class Room
     {
         lock (_sync)
         {
-            if (HeadElf()?.Id != byPlayer) return "Only the Head Elf can do that.";
+            if (HeadElf()?.Id != byPlayer) return $"Only the {Host} can do that.";
             if (Stage is RoomStage.Lobby or RoomStage.Finished) return null;
             if (Stage == RoomStage.Playing) EndRound();
             FinishGame();
@@ -316,22 +319,23 @@ public sealed partial class Room
     // ---------------------------------------------------------------- party awards
 
     private sealed record PartyAward(string Icon, string Title, string Why, Player Player);
-    private sealed record AwardRule(string Icon, string Title, string Why, string[] Reasons, bool ByPoints);
+    /// <summary>Id = the award's key in the edition's "awards" (its icon, title and why).</summary>
+    private sealed record AwardRule(string Id, string[] Reasons, bool ByPoints);
 
     /// <summary>Superlatives handed out at the podium, from how each player actually scored. One per player.</summary>
     private static readonly AwardRule[] AwardRules =
     [
-        new("🎭", "Master of Disguise", "Fooled the most elves.", ["fooled-someone", "fooled", "escaped", "dodged"], true),
-        new("🔎", "Super Sleuth", "Sniffed out the truth again and again.", ["spotted", "found-truth"], false),
-        new("🧠", "Walking Encyclopedia", "Most quiz answers right.", ["quiz-correct"], false),
-        new("🎨", "Picasso of the Pole", "Their drawings got guessed the most.", ["drawing-guessed"], false),
-        new("🐑", "Herd Mentality", "Always thinks like the crowd.", ["herd", "with-the-crowd", "pack"], false),
-        new("🎯", "Deadeye Delivery", "Best aim down the chimney.", ["drop"], true),
-        new("🪙", "Scrooge McElf", "Hoarded the most North Pole bucks.", ["savings"], true),
-        new("⛄", "Human Snow Machine", "Rolled the mightiest snowballs.", ["snowball"], true),
-        new("🛷", "Sleigh Master", "Packed the tidiest sleighs.", ["sort"], true),
-        new("☕", "Human Calculator", "Closest estimates of the night.", ["estimate"], true),
-        new("🪨", "Coal Collector", "Bought a dud at the Gift Auction. Ouch.", ["coal"], false),
+        new("disguise", ["fooled-someone", "fooled", "escaped", "dodged"], true),
+        new("sleuth", ["spotted", "found-truth"], false),
+        new("encyclopedia", ["quiz-correct"], false),
+        new("picasso", ["drawing-guessed"], false),
+        new("herd", ["herd", "with-the-crowd", "pack"], false),
+        new("deadeye", ["drop"], true),
+        new("saver", ["savings"], true),
+        new("tapper", ["snowball"], true),
+        new("sorter", ["sort"], true),
+        new("estimator", ["estimate"], true),
+        new("dud", ["coal"], false),
     ];
 
     private const int MaxAwards = 6;
@@ -348,11 +352,12 @@ public sealed partial class Room
             var best = _players
                 .Where(p => !taken.Contains(p.Id) && _tally.ContainsKey(p.Id))
                 .Select(p => (p, score: rule.Reasons.Sum(r => _tally[p.Id].TryGetValue(r, out var v) ? (rule.ByPoints ? v.Points : v.Count) : 0)))
-                .Where(x => rule.Title == "Coal Collector" ? _tally[x.p.Id].ContainsKey("coal") : x.score > 0)
+                .Where(x => rule.Id == "dud" ? _tally[x.p.Id].ContainsKey("coal") : x.score > 0)
                 .OrderByDescending(x => Math.Abs(x.score)).ThenBy(x => x.p.JoinOrder)
                 .FirstOrDefault();
             if (best.p is null) continue;
-            given.Add(new PartyAward(rule.Icon, rule.Title, rule.Why, best.p));
+            var text = Edition.Awards.TryGetValue(rule.Id, out var t) ? t : EditionCatalog.Shared.Default.Awards[rule.Id];
+            given.Add(new PartyAward(text.Icon, text.Title, text.Why, best.p));
             taken.Add(best.p.Id);
         }
         return given;
@@ -391,7 +396,7 @@ public sealed partial class Room
     /// <summary>Live "North Pole News" headlines about how the round changed the standings.</summary>
     private void RoundHeadlines()
     {
-        var gameName = _module?.Info.Name ?? "that game";
+        var gameName = _module is null ? "that game" : Edition.Skin(_module.Info).Name;
         var after = RankMap();
         var leader = Ranking().FirstOrDefault();
         var prevLeader = _ranksBeforeRound.FirstOrDefault(kv => kv.Value == 1).Key;
@@ -412,7 +417,7 @@ public sealed partial class Room
 
         var shutout = _players.Where(p => p.Connected && _ranksBeforeRound.ContainsKey(p.Id) && _roundPoints.GetValueOrDefault(p.Id) == 0).ToList();
         if (shutout.Count == 1 && _players.Count >= 3)
-            AddNews("oops", $"🥶 {shutout[0].Name} got frozen out of {gameName}. Comeback incoming?", shutout[0].Avatar);
+            AddNews("oops", Edition.Say("news.oops", ("name", shutout[0].Name), ("game", gameName)), shutout[0].Avatar);
     }
 
     /// <summary>
@@ -431,12 +436,12 @@ public sealed partial class Room
             if (text.Length == 0) return "Write something first!";
             if (text.Length > MaxNoteLength) text = text[..MaxNoteLength];
             var now = _clock.Now;
-            if (_lastNote.TryGetValue(fromId, out var last) && now - last < NoteCooldown) return "Easy, elf! Wait a few seconds between notes.";
+            if (_lastNote.TryGetValue(fromId, out var last) && now - last < NoteCooldown) return Edition.Word("noteSlow");
             object? sender = anonymous ? null : new { id = from.Id, name = from.Name, avatar = from.Avatar };
 
             if (toId is null)
             {
-                AddNews(anonymous ? "anon" : "note", anonymous ? $"🤫 Secret Santa says: {text}" : $"💌 {from.Name}: {text}", anonymous ? null : from.Avatar);
+                AddNews(anonymous ? "anon" : "note", anonymous ? Edition.Say("news.anon", ("text", text)) : $"{Edition.Word("notesIcon")} {from.Name}: {text}", anonymous ? null : from.Avatar);
                 _pendingHostEvents.Add(new RoomEvent("cue", "pop"));
                 foreach (var p in _players.Where(p => p.Id != fromId)) Deliver(p.Id, new Note(_newsSeq, sender, text, true));
             }
@@ -459,8 +464,8 @@ public sealed partial class Room
         if (list.Count > InboxKept) list.RemoveAt(0);
     }
 
-    /// <summary>Emoji a player can float up the TV at any time.</summary>
-    public static readonly IReadOnlyList<string> Reactions = ["😂", "😍", "🔥", "👏", "😱", "🎄", "⛄", "🎅"];
+    /// <summary>Emoji a player can float up the TV at any time (the edition's set).</summary>
+    public IReadOnlyList<string> Reactions => Edition.Reactions;
     private static readonly TimeSpan ReactionCooldown = TimeSpan.FromMilliseconds(600);
     private readonly Dictionary<Guid, DateTimeOffset> _lastReaction = [];
 
@@ -534,7 +539,8 @@ public sealed partial class Room
             hostEvent: (name, payload) => _pendingHostEvents.Add(new RoomEvent(name, payload)),
             markDirty: MarkDirty,
             drawContent: DrawContent,
-            settings: _settings.For(gameId));
+            settings: _settings.For(gameId),
+            word: Edition.Word);
         _module.Attach(_ctx);
         _ranksBeforeRound = RankMap();
         _roundStartScores = _players.ToDictionary(p => p.Id, p => p.Score);
@@ -577,7 +583,7 @@ public sealed partial class Room
         _mission = null;
         BatchWhispers();
         foreach (var a in _awards) AddNews("award", $"{a.Icon} {a.Title}: {a.Player.Name}! {a.Why}", a.Player.Avatar);
-        if (Ranking().FirstOrDefault() is { Score: > 0 } champ) AddNews("win", $"🏆 BREAKING: {champ.Name} wins Christmas with {champ.Score:N0} points!", champ.Avatar);
+        if (Ranking().FirstOrDefault() is { Score: > 0 } champ) AddNews("win", Edition.Say("news.win", ("name", champ.Name), ("score", champ.Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture))), champ.Avatar);
         FlushWhispers();
         _observer.GameEnded(this, Ranking());
         MarkDirty();
@@ -603,7 +609,11 @@ public sealed partial class Room
 
     private IReadOnlyList<ContentItem> DrawContent(string gameType, int count)
     {
-        var pool = _content.GetItems(gameType);
+        // This edition's content first; a game added from another edition falls back to its own content.
+        var edition = Edition.Id;
+        IReadOnlyList<ContentItem> pool = _content.GetItems(gameType).Where(i => i.In(edition)).ToList();
+        if (pool.Count == 0) pool = SeedContent.For(gameType).Where(i => i.In(edition)).ToList();
+        if (pool.Count == 0) pool = _content.GetItems(gameType);
         if (pool.Count == 0) pool = SeedContent.For(gameType);
         var fresh = pool.Where(i => !_usedContent.Contains(i.Id)).ToList();
         if (fresh.Count < count)
@@ -680,7 +690,8 @@ public sealed partial class Room
                 isHeadElf = headElf?.Id == p.Id,
             }),
             ranking = Ranking().Select(p => p.Id),
-            playlist = _playlist.Select(id => _catalog.Info(id)),
+            playlist = _playlist.Select(Info),
+            edition = Edition.Id,
             roundIndex = _roundIndex,
             game = CurrentGameInfo(),
             phase = _module?.Phase,
@@ -713,7 +724,9 @@ public sealed partial class Room
             playerCount = _players.Count,
             players = _players.OrderBy(x => x.JoinOrder).Select(x => new { id = x.Id, name = x.Name, avatar = x.Avatar, connected = x.Connected }),
             playlist = _playlist,
-            catalog = isHeadElf && Stage == RoomStage.Lobby ? _catalog.All : null,
+            catalog = isHeadElf && Stage == RoomStage.Lobby ? LobbyCatalog() : null,
+            edition = Edition.Id,
+            editionChoice = isHeadElf && Stage == RoomStage.Lobby ? EditionChoiceView() : null,
             roundIndex = _roundIndex,
             roundCount = _playlist.Count,
             game = CurrentGameInfo(),
@@ -729,7 +742,7 @@ public sealed partial class Room
     }
 
     private GameInfo? CurrentGameInfo() =>
-        _roundIndex >= 0 && _roundIndex < _playlist.Count ? _catalog.Info(_playlist[_roundIndex]) : null;
+        _roundIndex >= 0 && _roundIndex < _playlist.Count ? Info(_playlist[_roundIndex]) : null;
 
     // ---------------------------------------------------------------- save & restore
 
@@ -750,6 +763,8 @@ public sealed partial class Room
                 Pace = Pace,
                 DoubleFinale = DoubleFinale,
                 Surprises = Surprises,
+                Edition = Edition.Id,
+                EditionLocked = EditionLocked,
                 Playlist = _playlist.ToList(),
                 RoundIndex = _roundIndex,
                 JoinCounter = _joinCounter,
@@ -766,7 +781,7 @@ public sealed partial class Room
     /// <summary>Rebuilds a saved room. Everyone starts disconnected and rejoins with their saved tokens.</summary>
     public static Room Restore(RoomState state, GameCatalog catalog, IClock clock, IContentSource content, IRoomObserver? observer = null, IGameSettingsSource? settings = null)
     {
-        var room = new Room(state.Code, catalog, clock, content, observer, settings: settings);
+        var room = new Room(state.Code, catalog, clock, content, observer, settings: settings, edition: EditionCatalog.Shared.Get(state.Edition));
         lock (room._sync)
         {
             room.HostToken = state.HostToken;
@@ -775,8 +790,10 @@ public sealed partial class Room
             room.Pace = state.Pace;
             room.DoubleFinale = state.DoubleFinale;
             room.Surprises = state.Surprises;
+            // Saves from before editions are Christmas parties, already under way unless still in the lobby.
+            room.EditionLocked = state.EditionLocked || state.Stage != RoomStage.Lobby;
             var playlist = state.Playlist.Where(catalog.Contains).ToList();
-            room._playlist = playlist.Count > 0 ? playlist : catalog.All.Select(g => g.Id).ToList();
+            room._playlist = playlist.Count > 0 ? playlist : room.DefaultGames(room.Edition);
             room._joinCounter = state.JoinCounter;
             foreach (var p in state.Players.OrderBy(p => p.JoinOrder).Take(MaxPlayers))
                 room._players.Add(new Player
@@ -816,7 +833,7 @@ public sealed partial class Room
                     break;
             }
             if (room.Stage != RoomStage.Lobby && room.Stage != RoomStage.Finished)
-                room.AddNews("restored", "🛠️ The elves rebooted the sleigh. We're back! Grab your phones.", null);
+                room.AddNews("restored", room.Edition.Word("news.restored"), null);
             room.LastActivity = now;
             room._stateVersion = 0;
             room.MarkDirty();
@@ -854,8 +871,8 @@ public sealed partial class Room
     private string PickAvatar(string? requested)
     {
         var taken = _players.Select(p => p.Avatar).ToHashSet();
-        if (Avatars.IsValid(requested) && !taken.Contains(requested!)) return requested!;
-        return Avatars.All.FirstOrDefault(a => !taken.Contains(a)) ?? Avatars.All[0];
+        if (Edition.IsAvatar(requested) && !taken.Contains(requested!)) return requested!;
+        return Edition.Avatars.FirstOrDefault(a => !taken.Contains(a)) ?? Edition.Avatars[0];
     }
 
     private static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();

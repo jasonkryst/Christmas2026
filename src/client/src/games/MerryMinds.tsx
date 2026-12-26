@@ -2,8 +2,10 @@ import { useState } from 'react'
 import type { Who } from '../lib/types'
 import { Counter, Faces, Verdict, Waiting, pts } from './shared'
 import type { GameUi, HostGameProps, PlayerGameProps } from './types'
+import { useWords } from '../lib/edition'
 
 function Host({ view, round }: HostGameProps) {
+  const w = useWords()
   if (!round?.prompt) return null
   const groups: { label: string; members: Who[]; isHerd: boolean }[] = round.groups ?? []
   return (
@@ -17,7 +19,7 @@ function Host({ view, round }: HostGameProps) {
             <li key={g.label} className={`herd${g.isHerd ? ' herd--top' : ''}${g.members.length === 1 ? ' herd--lonely' : ''}`}>
               <span className="herd__label">{g.label}</span>
               <Faces people={g.members} size={44} />
-              <span className="herd__count">{g.members.length === 1 ? 'Lonely elf' : `${g.members.length} elves`}</span>
+              <span className="herd__count">{g.members.length === 1 ? w('lonely') : `${g.members.length} ${w('players')}`}</span>
             </li>
           ))}
         </ul>
@@ -27,13 +29,14 @@ function Host({ view, round }: HostGameProps) {
 }
 
 function Player({ view, round, act }: PlayerGameProps) {
+  const w = useWords()
   const [text, setText] = useState('')
   if (!round?.prompt) return null
   if (view.phase === 'reveal') {
     return (
       <div className="stack center">
-        <Verdict good={round.matched > 0}>{round.inHerd ? 'Herd hero!' : round.matched > 0 ? 'Good company!' : 'Lonely elf'}</Verdict>
-        {round.matched > 0 && <p className="phone__score">Matched {round.matched} {round.matched === 1 ? 'elf' : 'elves'} {pts(round.inHerd ? 400 : 150)}</p>}
+        <Verdict good={round.matched > 0}>{round.inHerd ? 'Herd hero!' : round.matched > 0 ? 'Good company!' : w('lonely')}</Verdict>
+        {round.matched > 0 && <p className="phone__score">Matched {round.matched} {w(round.matched === 1 ? 'player' : 'players')} {pts(round.inHerd ? 400 : 150)}</p>}
         {round.myAnswer && <p className="muted">You said <strong>{round.myAnswer}</strong></p>}
       </div>
     )

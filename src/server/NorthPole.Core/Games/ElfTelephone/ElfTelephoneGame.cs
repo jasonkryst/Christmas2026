@@ -214,7 +214,7 @@ public sealed class ElfTelephoneGame : GameModule
         NextStep();
     }
 
-    private object Who(Guid? id) => Find(id) is { } p ? Who(p) : new { id = Guid.Empty, name = "An elf", avatar = "elf" };
+    private object Who(Guid? id) => Find(id) is { } p ? Who(p) : new { id = Guid.Empty, name = Ctx.Word("someone"), avatar = "elf" };
 
     private static object Strokes(Entry e) => e.Strokes.Select(s => new { c = s.C, w = s.W, p = s.P });
 

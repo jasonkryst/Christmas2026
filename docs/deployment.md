@@ -12,7 +12,7 @@ You only need `docker-compose.yml` and a `.env` file. The image comes from GitHu
 mkdir -p ~/northpole && cd ~/northpole
 curl -O https://raw.githubusercontent.com/jasonkryst/HolidayPartyNight/main/docker-compose.yml
 curl -o .env https://raw.githubusercontent.com/jasonkryst/HolidayPartyNight/main/.env.example
-nano .env   # set POSTGRES_PASSWORD, ADMIN_PASSWORD, optionally HOST_PIN, APP_PORT and GA_MEASUREMENT_ID
+nano .env   # set POSTGRES_PASSWORD, ADMIN_PASSWORD, optionally HOST_PIN, APP_PORT, GA_MEASUREMENT_ID and SEASON
 ```
 
 > The image is published as `ghcr.io/jasonkryst/christmas2026`. It kept that name when the repo was renamed to HolidayPartyNight, so existing hosts keep working. The package is private by default if the repository is private. Either make the package public (GitHub → your profile → Packages → christmas2026 → Package settings → Change visibility), or log in on the host first:
@@ -96,3 +96,7 @@ Set `GA_MEASUREMENT_ID=G-XXXXXXXXXX` in `.env` (from GA4: Admin → Data streams
 
 What gets sent: page views with room codes removed (`/join/ABCD` becomes `/join`), and the events `party_created`, `player_joined`, `game_started` (game id, round, player count) and `party_finished` (games, player count). Names, notes, drawings and anything players type are never sent, and Google Signals and ad personalisation are off. An ID that doesn't look like `G-…` is ignored, and the app logs a warning.
 
+
+## Pinning an edition (optional)
+
+Leave `SEASON` empty and the app picks the edition from the calendar (Christmas from late November to Jan 6, Party Night the rest of the year), managed in Admin → Editions. Set `SEASON=party-night` (or `christmas`) to pin every new party to one edition, for a staging server or a test; the Editions page then becomes read-only. An unknown value is logged and ignored. See [editions.md](editions.md).

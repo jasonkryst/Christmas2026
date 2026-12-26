@@ -1,0 +1,10 @@
+[
+  { "prompt": "Inventions — oldest first", "alternates": ["Printing press", "Telephone", "Television", "Smartphone"], "answer": "c. 1440|1876|1927|2007" },
+  { "prompt": "Smallest to biggest", "alternates": ["Ant", "Mouse", "Cat", "Horse"] },
+  { "prompt": "Planets — closest to the Sun first", "alternates": ["Mercury", "Venus", "Earth", "Mars"] },
+  { "prompt": "Fewest legs to most", "alternates": ["Snake", "Chicken", "Dog", "Spider"], "answer": "0|2|4|8" },
+  { "prompt": "Tallest to shortest", "alternates": ["Mount Everest", "Burj Khalifa", "Eiffel Tower", "Statue of Liberty"], "answer": "8,849 m|828 m|330 m|93 m" },
+  { "prompt": "Fastest to slowest", "alternates": ["Cheetah", "Horse", "Human", "Snail"] },
+  { "prompt": "Game consoles — oldest first", "alternates": ["Atari 2600", "Game Boy", "PlayStation", "Nintendo Switch"], "answer": "1977|1989|1994|2017" },
+  { "prompt": "Heaviest to lightest", "alternates": ["Blue whale", "Elephant", "Giraffe", "Gorilla"] }
+]

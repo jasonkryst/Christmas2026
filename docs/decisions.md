@@ -66,6 +66,16 @@ Seven games were built, aiming for variety in *how* you play: speed (Reindeer Qu
 - **TV preview (#6).** The content editor embeds `/tv-preview` in an iframe at real TV size (1080p, 1440p, 4K, 4K at 300% Windows scaling), scaled down, and posts the draft into it. The real `HostStage` renders a sample round, so what you see is what the TV shows.
 - **4K TVs.** The TV font cap was raised. Pixel-sized items (avatars, timer, QR) multiply by `--px`, which comes from the live font size, so 4K at 100% scaling looks like 1080p. `FitBox` shrinks a round's content when a big reveal would otherwise slide under the ticker.
 
+## Editions engine (Dec 26, 2026)
+
+- **Editions are data, not code.** Each edition is one embedded JSON file (words, avatars, awards, missions, reactions, skins, calendar, default games); the engine and the client read every player-facing word from it. Adding an edition needs no engine change. See [editions.md](editions.md).
+- **Rules by default, overrides when needed** (owner's request). The calendar picks; an admin can force (with expiry) or pin by `SEASON`; the host can switch theme in the lobby; each edition has a default game line-up, but hosts can add any game, marked with its home edition.
+- **Overlaps: nearest holiday wins**, with passed holidays counting double, so the next holiday takes over the handover days sooner.
+- **Christmas runs to Jan 6** while it is the only holiday edition, so the days after Christmas aren't suddenly Party Night.
+- **The edition is fixed once the first game starts**, and saved with the room.
+- **Content is tagged per edition** (empty = every edition). Existing Christmas starter items were tagged once by a startup upgrade; neutral ones are shared with Party Night.
+- **Phones: one docked bar** for reactions (one tap, per-edition set) and notes, with the host's controls above it, instead of floating corner buttons that covered page controls.
+
 ## Out of scope for now
 Moderation of typed answers, more than 10 players, multiple app instances. These are filed as GitHub issues for later.
 - **Elf whispers and surprises** live in `Room.Surprises.cs`. Whispers reuse the Holiday Notes inbox (sender "North Pole News"), so phones show them with the existing pop-up and buzz. Everything a player gets at the end of a round is batched into one message, because the pop-up only shows the newest. "You're on the news" finds the player by the headline's avatar (unique per room). The surprises that change scores sit behind one Head Elf toggle (saved in `RoomState`). Gift: 40% chance after each game, 100–300 points to a random connected player in the bottom half. Side bets: open on the scores screen with 3+ players. The bet wins if your pick scores the most in the next game (ties count). Missions: 35% chance at a game's intro (never on the finale, never the Head Elf), last through that game and the next, and are judged on the Head Elf's phone. Bets and missions aren't saved across restarts.

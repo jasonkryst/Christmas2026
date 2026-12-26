@@ -16,6 +16,10 @@ public sealed record RoomState
     public required bool DoubleFinale { get; init; }
     /// <summary>Mystery gifts, side bets and secret missions. Older saves lack it: default on.</summary>
     public bool Surprises { get; init; } = true;
+    /// <summary>The party's edition. Saves from before editions existed are Christmas.</summary>
+    public string Edition { get; init; } = Editions.EditionCatalog.Christmas;
+    /// <summary>Whether the edition is fixed (the first game has started).</summary>
+    public bool EditionLocked { get; init; }
     public required List<string> Playlist { get; init; }
     public required int RoundIndex { get; init; }
     public required int JoinCounter { get; init; }

@@ -1,0 +1,22 @@
+[
+  { "prompt": "What is the largest planet in our solar system?", "answer": "Jupiter", "alternates": ["Saturn", "Neptune", "Earth"], "note": "You could fit about 1,300 Earths inside it.", "tags": ["science"] },
+  { "prompt": "How many legs does a spider have?", "answer": "8", "alternates": ["6", "10", "12"], "tags": ["animals"] },
+  { "prompt": "Which is the largest ocean on Earth?", "answer": "Pacific", "alternates": ["Atlantic", "Indian", "Arctic"], "tags": ["world"] },
+  { "prompt": "Which planet is known as the Red Planet?", "answer": "Mars", "alternates": ["Venus", "Jupiter", "Mercury"], "tags": ["science"] },
+  { "prompt": "How many players does a soccer team have on the field at once?", "answer": "11", "alternates": ["9", "10", "12"], "tags": ["sports"] },
+  { "prompt": "What is the tallest animal in the world?", "answer": "Giraffe", "alternates": ["Elephant", "Ostrich", "Moose"], "tags": ["animals"] },
+  { "prompt": "Which instrument usually has 88 keys?", "answer": "Piano", "alternates": ["Guitar", "Violin", "Trumpet"], "tags": ["music"] },
+  { "prompt": "Mix blue and yellow paint. What colour do you get?", "answer": "Green", "alternates": ["Purple", "Orange", "Brown"], "tags": ["kids"] },
+  { "prompt": "What is the fastest land animal?", "answer": "Cheetah", "alternates": ["Lion", "Horse", "Greyhound"], "tags": ["animals"] },
+  { "prompt": "How many continents are there?", "answer": "7", "alternates": ["5", "6", "8"], "tags": ["world"] },
+  { "prompt": "Which pizza topping is a small salty fish?", "answer": "Anchovies", "alternates": ["Pepperoni", "Olives", "Capers"], "tags": ["food"] },
+  { "prompt": "In which country are the Great Pyramids of Giza?", "answer": "Egypt", "alternates": ["Mexico", "Peru", "Greece"], "tags": ["world"] },
+  { "prompt": "What is the hardest natural substance?", "answer": "Diamond", "alternates": ["Gold", "Iron", "Quartz"], "tags": ["science"] },
+  { "prompt": "How many sides does a hexagon have?", "answer": "6", "alternates": ["5", "7", "8"], "tags": ["kids"] },
+  { "prompt": "What do caterpillars turn into?", "answer": "Butterflies or moths", "alternates": ["Beetles", "Dragonflies", "Bees"], "tags": ["kids"] },
+  { "prompt": "🦁👑", "answer": "The Lion King", "alternates": ["The Jungle Book", "Madagascar", "Zootopia"], "tags": ["emoji"] },
+  { "prompt": "🐠🔍", "answer": "Finding Nemo", "alternates": ["Shark Tale", "The Little Mermaid", "Moana"], "tags": ["emoji"] },
+  { "prompt": "⭐⚔️", "answer": "Star Wars", "alternates": ["Star Trek", "Avatar", "Dune"], "tags": ["emoji"] },
+  { "prompt": "🍫🏭", "answer": "Charlie and the Chocolate Factory", "alternates": ["Matilda", "James and the Giant Peach", "The BFG"], "tags": ["emoji"] },
+  { "prompt": "🕷️🧑", "answer": "Spider-Man", "alternates": ["Ant-Man", "Batman", "Iron Man"], "tags": ["emoji"] }
+]

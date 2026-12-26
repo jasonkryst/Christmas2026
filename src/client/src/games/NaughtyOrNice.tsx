@@ -2,8 +2,10 @@ import { Avatar } from '../components/Avatar'
 import type { Who } from '../lib/types'
 import { Counter, Faces, Verdict, Waiting, pts } from './shared'
 import type { GameUi, HostGameProps, PlayerGameProps } from './types'
+import { useWords } from '../lib/edition'
 
 function Host({ view, round }: HostGameProps) {
+  const w = useWords()
   if (!round?.prompt) return null
   const revealing = view.phase === 'reveal'
   const tally: { player: Who; votes: number; voters: string[] }[] = round.tally ?? []
@@ -13,7 +15,7 @@ function Host({ view, round }: HostGameProps) {
     <div className="stagecol">
       <Counter index={round.index} total={round.total} label="Entry" />
       <div className={`scroll scroll--${round.theme}${revealing ? ' scroll--compact' : ''}`}>
-        <p className="scroll__title">{round.theme === 'naughty' ? "Santa's Naughty List" : "Santa's Nice List"}</p>
+        <p className="scroll__title">{round.theme === 'naughty' ? w('naughtyList') : w('niceList')}</p>
         <p className="scroll__prompt">{round.prompt}</p>
       </div>
       {!revealing && <p className="counter"><strong>{round.voted.length}</strong> of {view.players.filter((p) => p.connected).length} votes in</p>}

@@ -33,39 +33,59 @@ public static class PublicEndpoints
         api.MapGet("/analytics", (Microsoft.Extensions.Options.IOptions<NorthPole.Api.Startup.AnalyticsOptions> o) =>
             Results.Ok(new { googleMeasurementId = o.Value.ValidMeasurementId }));
 
-        api.MapGet("/config", (RoomManager rooms, HostPinService pin) => Results.Ok(new
+        api.MapGet("/config", (RoomManager rooms, HostPinService pin, NorthPole.Api.Persistence.EditionService editions) =>
         {
-            hostPinRequired = pin.IsRequired,
-            version = AppVersion,
-            maxPlayers = Room.MaxPlayers,
-            maxNameLength = Room.MaxNameLength,
-            avatars = Avatars.All,
-            games = rooms.Catalog.All,
-        }));
+            // Today's edition, for the home page's look and words (each party then has its own).
+            var edition = editions.Decide().Edition;
+            return Results.Ok(new
+            {
+                hostPinRequired = pin.IsRequired,
+                version = AppVersion,
+                maxPlayers = Room.MaxPlayers,
+                maxNameLength = Room.MaxNameLength,
+                avatars = edition.Avatars,
+                games = rooms.Catalog.All.Select(edition.Skin),
+                edition = edition.ClientView(),
+            });
+        });
 
-        // Facts for the TV's North Pole News ticker (admin-editable, falls back to the built-in set).
-        api.MapGet("/ticker-facts", (NorthPole.Api.Persistence.ContentCache cache) =>
+        // An edition's words, avatars and quick notes (phones and the TV fetch their party's edition once).
+        api.MapGet("/editions/{id}", (string id, HttpContext http) =>
         {
-            var items = cache.GetItems(GameCatalog.TickerFacts.Id);
-            if (items.Count == 0) items = NorthPole.Core.Content.SeedContent.For(GameCatalog.TickerFacts.Id);
+            if (NorthPole.Core.Editions.EditionCatalog.Shared.Find(id) is not { } e) return Results.NotFound();
+            http.Response.Headers.CacheControl = "public, max-age=300";
+            return Results.Ok(e.ClientView());
+        }).RequireRateLimiting("lookup");
+
+        // How often each game has been played here, for the host's "most popular" sort. Counts only.
+        api.MapGet("/game-popularity", async (NorthPole.Api.Persistence.GamePopularity popularity, CancellationToken ct) =>
+            Results.Ok(await popularity.GetAsync(ct))).RequireRateLimiting("lookup");
+
+        // Facts for the TV's news ticker (admin-editable, falls back to the built-in set), for the party's edition.
+        api.MapGet("/ticker-facts", (string? edition, NorthPole.Api.Persistence.ContentCache cache) =>
+        {
+            var ed = NorthPole.Core.Editions.EditionCatalog.Shared.Get(edition).Id;
+            var items = cache.GetItems(GameCatalog.TickerFacts.Id).Where(i => i.In(ed)).ToList();
+            if (items.Count == 0) items = NorthPole.Core.Content.SeedContent.For(GameCatalog.TickerFacts.Id).Where(i => i.In(ed)).ToList();
             return Results.Ok(items.Select(i => i.Prompt).OrderBy(_ => Random.Shared.Next()).Take(40));
         }).RequireRateLimiting("lookup");
 
         // "On the scene" interviews for the ticker: quote, who said it, and where they're from.
-        api.MapGet("/ticker-interviews", (NorthPole.Api.Persistence.ContentCache cache) =>
+        api.MapGet("/ticker-interviews", (string? edition, NorthPole.Api.Persistence.ContentCache cache) =>
         {
-            var items = cache.GetItems(GameCatalog.TickerInterviews.Id);
-            if (items.Count == 0) items = NorthPole.Core.Content.SeedContent.For(GameCatalog.TickerInterviews.Id);
+            var ed = NorthPole.Core.Editions.EditionCatalog.Shared.Get(edition).Id;
+            var items = cache.GetItems(GameCatalog.TickerInterviews.Id).Where(i => i.In(ed)).ToList();
+            if (items.Count == 0) items = NorthPole.Core.Content.SeedContent.For(GameCatalog.TickerInterviews.Id).Where(i => i.In(ed)).ToList();
             return Results.Ok(items
                 .Where(i => !string.IsNullOrWhiteSpace(i.Answer))
                 .Select(i => new { quote = i.Prompt, who = i.Answer, from = i.Note })
                 .OrderBy(_ => Random.Shared.Next()).Take(40));
         }).RequireRateLimiting("lookup");
 
-        api.MapPost("/rooms", (CreateRoomRequest req, RoomManager rooms, HostPinService pin) =>
+        api.MapPost("/rooms", (CreateRoomRequest req, RoomManager rooms, HostPinService pin, NorthPole.Api.Persistence.EditionService editions) =>
         {
             if (!pin.Check(req.Pin)) return Results.Json(new { error = "That's not the right host PIN." }, statusCode: 403);
-            var room = rooms.Create();
+            var room = editions.CreateRoom(rooms);
             return Results.Ok(new { code = room.Code, hostToken = room.HostToken });
         }).RequireRateLimiting("strict");
 
@@ -82,6 +102,7 @@ public static class PublicEndpoints
                 maxPlayers = Room.MaxPlayers,
                 full = players.Count >= Room.MaxPlayers,
                 takenAvatars = room.TakenAvatars(),
+                edition = room.Edition.ClientView(),
             });
         }).RequireRateLimiting("lookup");
 

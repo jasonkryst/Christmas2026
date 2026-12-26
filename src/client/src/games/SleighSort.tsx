@@ -3,12 +3,14 @@ import { Avatar } from '../components/Avatar'
 import type { Who } from '../lib/types'
 import { Counter, Verdict, Waiting, pts } from './shared'
 import type { GameUi, HostGameProps, PlayerGameProps } from './types'
+import { useWords } from '../lib/edition'
 
 interface Card { id: number; text: string }
 interface Sol { text: string; label: string | null }
 interface Res { player: Who; correct: number; perfect: boolean; points: number }
 
 function Host({ view, round }: HostGameProps) {
+  const w = useWords()
   if (!round?.prompt) return null
   const revealing = view.phase === 'reveal'
   const cards: Card[] = round.cards
@@ -16,14 +18,14 @@ function Host({ view, round }: HostGameProps) {
   const results: Res[] = round.results ?? []
   return (
     <div className="stagecol">
-      <Counter index={round.index} total={round.total} label="Sleigh" />
+      <Counter index={round.index} total={round.total} label={w('sortUnit')} />
       <div className="tag prompt-tag prompt-tag--compact">{round.prompt}</div>
       {!revealing && (
         <>
           <ul className="sort-pile">
             {cards.map((c, i) => <li key={c.id} className={`sort-card sort-card--${i % 4}`} style={{ ['--tilt' as string]: `${((c.id * 37) % 7) - 3}deg` }}>{c.text}</li>)}
           </ul>
-          <p className="counter"><strong>{round.locked.length}</strong> of {view.players.filter((p) => p.connected).length} sleighs loaded</p>
+          <p className="counter"><strong>{round.locked.length}</strong> of {view.players.filter((p) => p.connected).length} {w('sortUnits')} loaded</p>
         </>
       )}
       {revealing && (
@@ -60,6 +62,7 @@ function Player(props: PlayerGameProps) {
 }
 
 function Sorter({ view, round, act }: PlayerGameProps) {
+  const w = useWords()
   const [picked, setPicked] = useState<number[]>([])
   if (!round?.prompt) return null
 
@@ -70,7 +73,7 @@ function Sorter({ view, round, act }: PlayerGameProps) {
     const solution: Sol[] = round.solution ?? []
     return (
       <div className="stack center">
-        <Verdict good={round.points > 0}>{round.perfect ? 'Perfect sleigh! 🌟' : round.correct == null ? 'No sleigh loaded' : `${round.correct} of ${solution.length} right`}</Verdict>
+        <Verdict good={round.points > 0}>{round.perfect ? w('sortPerfect') : round.correct == null ? w('sortNone') : `${round.correct} of ${solution.length} right`}</Verdict>
         {round.points > 0 && <p className="phone__score">{pts(round.points)}</p>}
         <ol className="sort-mini">{solution.map((s) => <li key={s.text}>{s.text}{s.label && <em> · {s.label}</em>}</li>)}</ol>
       </div>
@@ -79,7 +82,7 @@ function Sorter({ view, round, act }: PlayerGameProps) {
 
   if (round.myOrder) {
     return (
-      <Waiting icon="🛷" title="Sleigh loaded!">
+      <Waiting icon={w('sortIcon')} title={w('sortDone')}>
         <ol className="sort-mini">{(round.myOrder as number[]).map((id) => <li key={id}>{byId.get(id)?.text}</li>)}</ol>
         <p className="muted">Waiting for the others…</p>
       </Waiting>
@@ -114,7 +117,7 @@ function Sorter({ view, round, act }: PlayerGameProps) {
       )}
       {full && (
         <div className="stack">
-          <button className="key key--gilt key--block" onClick={() => act('lock', { order: picked })}>🛷 Lock in my sleigh</button>
+          <button className="key key--gilt key--block" onClick={() => act('lock', { order: picked })}>{w('sortIcon')} {w('sortLock')}</button>
           <button className="key key--ghost key--small" onClick={() => setPicked([])}>Start over</button>
         </div>
       )}

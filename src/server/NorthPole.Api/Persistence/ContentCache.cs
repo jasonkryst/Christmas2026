@@ -27,7 +27,7 @@ public sealed class ContentCache(IServiceScopeFactory scopes, ILogger<ContentCac
                 .GroupBy(r => r.GameType, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(
                     g => g.Key,
-                    g => (IReadOnlyList<ContentItem>)g.Select(r => new ContentItem(r.Id, r.GameType, r.Prompt, r.Answer, r.Alternates, r.Note, r.Tags)).ToList(),
+                    g => (IReadOnlyList<ContentItem>)g.Select(r => new ContentItem(r.Id, r.GameType, r.Prompt, r.Answer, r.Alternates, r.Note, r.Tags, r.Editions)).ToList(),
                     StringComparer.OrdinalIgnoreCase);
             log.LogInformation("Loaded {Count} content items", rows.Count);
         }

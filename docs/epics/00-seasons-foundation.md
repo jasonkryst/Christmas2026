@@ -60,7 +60,7 @@ Windows can cross New Year (`12-26` to `01-01`).
 | 🐣 Easter | Easter Sunday | `easter-21d` to `easter+1d` | Mar 7 to Mar 29 (Easter Mar 28) |
 | 🎃 Halloween | `10-31` | `10-01` to `11-01` | Oct 1 to Nov 1 |
 | 🦃 Thanksgiving | `nov-thu-4` | `11-02` to `nov-thu-4+3d` | Nov 2 to Nov 28 (Thanksgiving Nov 25) |
-| 🎄 Christmas | `12-25` | `nov-thu-4+1d` to `12-26` | Nov 26 to Dec 26 |
+| 🎄 Christmas | `12-25` | `nov-thu-4+1d` to `01-06` | Nov 26 to Jan 6 (as built: until NYE ships, Christmas runs to Twelfth Night; once NYE is enabled, the nearest-holiday rule hands Dec 28 onward to NYE) |
 | 🎆 New Year's Eve | `12-31` | `12-26` to `01-01` | Dec 26 to Jan 1 |
 | 🎉 Party Night | none | Fallback | Everything else |
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HostPlayer } from '../lib/types'
 import { Avatar } from './Avatar'
+import { useWords } from '../lib/edition'
 
 /**
  * The TV's signature element: every player hangs as an ornament on a garland.
@@ -34,6 +35,7 @@ function dropFor(i: number, n: number) {
 function Ornament({ p, active, drop, showScore }: { p: HostPlayer; active: boolean; drop: number; showScore: boolean }) {
   const [swing, setSwing] = useState(false)
   const was = useRef(active)
+  const w = useWords()
   useEffect(() => {
     if (active && !was.current) { setSwing(true); const t = setTimeout(() => setSwing(false), 1300); was.current = active; return () => clearTimeout(t) }
     was.current = active
@@ -43,7 +45,7 @@ function Ornament({ p, active, drop, showScore }: { p: HostPlayer; active: boole
       <span className="ornament__string" />
       <span className="ornament__cap" />
       <Avatar id={p.avatar} size={84} off={!p.connected} />
-      <span className="ornament__name">{p.name}{p.isHeadElf ? ' 🎩' : ''}</span>
+      <span className="ornament__name">{p.name}{p.isHeadElf ? ` ${w('hostEmoji')}` : ''}</span>
       {showScore && <span className="ornament__score">{p.score.toLocaleString()}</span>}
     </li>
   )

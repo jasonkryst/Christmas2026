@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using NorthPole.Core.Abstractions;
 using NorthPole.Core.Content;
+using NorthPole.Core.Editions;
 using NorthPole.Core.Games;
 
 namespace NorthPole.Core.Rooms;
@@ -26,13 +27,13 @@ public sealed class RoomManager(GameCatalog catalog, IClock clock, IContentSourc
 
     public IEnumerable<Room> Rooms => _rooms.Values;
 
-    public Room Create()
+    public Room Create(Edition? edition = null)
     {
         for (var attempt = 0; attempt < 1000; attempt++)
         {
             var code = NewCode();
             if (Blocked.Contains(code)) continue;
-            var room = new Room(code, catalog, clock, content, observer, settings: settings);
+            var room = new Room(code, catalog, clock, content, observer, settings: settings, edition: edition);
             if (_rooms.TryAdd(code, room)) return room;
         }
         throw new InvalidOperationException("Could not allocate a room code.");

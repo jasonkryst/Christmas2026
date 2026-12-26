@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from './Avatar'
 import type { InboxNote } from '../lib/types'
+import { useWords } from '../lib/edition'
 
 const SWIPE_PX = 60 // drag this far (up or sideways) to dismiss
 
@@ -13,6 +14,7 @@ export function NoteToast({ note, playing, onClose, onOpen }: { note: InboxNote;
   const [leaving, setLeaving] = useState<string | null>(null)
   const start = useRef<{ x: number; y: number; id: number } | null>(null)
   const moved = useRef(false)
+  const w = useWords()
 
   // Auto-hide, quicker mid-game; paused while a finger is on it.
   useEffect(() => {
@@ -71,7 +73,7 @@ export function NoteToast({ note, playing, onClose, onOpen }: { note: InboxNote;
     >
       {note.from ? <Avatar id={note.from.avatar} size={playing ? 28 : 36} /> : <span className="note-toast__anon">🤫</span>}
       <span className="note-toast__text">
-        <strong>{note.from ? note.from.name : 'A Secret Santa'}{note.toAll ? ' (to everyone)' : ''}</strong>
+        <strong>{note.from ? note.from.name : w('anonName')}{note.toAll ? ' (to everyone)' : ''}</strong>
         {note.text}
       </span>
       <button

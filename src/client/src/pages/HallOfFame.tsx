@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Snowfall } from '../components/Snowfall'
 import { api } from '../lib/api'
+import { useTodayEdition, wordsOf } from '../lib/edition'
 
 interface Hof {
   recent: { id: string; roomCode: string; endedAt: string; players: { name: string; avatar: string; score: number; rank: number | null }[] }[]
@@ -14,6 +15,7 @@ interface Hof {
 export function HallOfFame() {
   const [data, setData] = useState<Hof | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const w = wordsOf(useTodayEdition())
   useEffect(() => { api<Hof>('/api/hall-of-fame').then(setData).catch((e) => setError(e.message)) }, [])
   return (
     <div className="hof">
@@ -33,7 +35,7 @@ export function HallOfFame() {
             </section>
             {!!data.legends?.length && (
               <section className="hof__panel">
-                <h2>Elf legends</h2>
+                <h2>{w('legends')}</h2>
                 <p className="muted hof__note">Same phone, every party.</p>
                 <ol className="hof__list">
                   {data.legends.map((l) => (

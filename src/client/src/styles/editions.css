@@ -1,0 +1,28 @@
+/*
+ * Edition themes. Christmas is the default (tokens.css); other editions swap the palette tokens
+ * under <html data-edition="…"> (set by lib/edition.ts). The token names are Christmassy
+ * (pine, cranberry, gilt…) but they're just roles: background, accent, highlight.
+ */
+
+/* 🎉 Party Night: deep indigo night with balloon colours. */
+[data-edition='party-night'] {
+  --pine: #1b1f4a;
+  --pine-deep: #12153a;
+  --pine-lit: #2c3270;
+  --cranberry: #ff6b6b;
+  --cranberry-deep: #c74545;
+  --gilt: #ffd166;
+  --gilt-deep: #d9a636;
+  --frost: #fdf7ff;
+  --ice: #4cc9f0;
+  --ice-deep: #2a8fb3;
+  --kraft: #fff5e1;
+  --kraft-deep: #e8d3a8;
+  --ink: #1f1d36;
+  --leaf: #06d6a0;
+  --leaf-deep: #049b74;
+}
+
+/* Party Night's score rail: balloons on strings instead of ornaments on a garland. */
+[data-edition='party-night'] .ornament__cap { display: none; }
+[data-edition='party-night'] .garland__rope path:first-child { stroke-width: 6; }

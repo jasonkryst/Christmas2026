@@ -2,13 +2,11 @@ import { useEffect, useState } from 'react'
 import { Avatar } from './Avatar'
 import { on } from '../lib/bus'
 import { buzz, playCue } from '../lib/sound'
+import { useEdition } from '../lib/edition'
 
-/** Must match Room.Reactions on the server. */
-export const REACTIONS = ['😂', '😍', '🔥', '👏', '😱', '🎄', '⛄', '🎅']
-
-/** Phone: a small button that opens a tray of emoji to float up the TV. */
-export function ReactionTray({ onReact }: { onReact: (emoji: string) => void }) {
-  const [open, setOpen] = useState(false)
+/** Phone: one-tap reactions in the bottom dock. The set comes from the edition (the server checks it). */
+export function ReactionStrip({ onReact }: { onReact: (emoji: string) => void }) {
+  const reactions = useEdition()?.reactions ?? []
   const [cool, setCool] = useState(false)
   const send = (e: string) => {
     if (cool) return
@@ -18,17 +16,10 @@ export function ReactionTray({ onReact }: { onReact: (emoji: string) => void }) 
     setTimeout(() => setCool(false), 650)
   }
   return (
-    <div className={`reacttray${open ? ' reacttray--open' : ''}`}>
-      {open && (
-        <div className="reacttray__row" role="group" aria-label="Send a reaction to the TV">
-          {REACTIONS.map((e) => (
-            <button key={e} type="button" className="reacttray__emoji" disabled={cool} onClick={() => send(e)} aria-label={`Send ${e}`}>{e}</button>
-          ))}
-        </div>
-      )}
-      <button type="button" className="reacttray__toggle" aria-expanded={open} aria-label={open ? 'Close reactions' : 'Send a reaction'} onClick={() => setOpen(!open)}>
-        {open ? '✕' : '😀'}
-      </button>
+    <div className="reactstrip" role="group" aria-label="Send a reaction to the TV">
+      {reactions.map((e) => (
+        <button key={e} type="button" className="reactstrip__emoji" disabled={cool} onClick={() => send(e)} aria-label={`Send ${e}`}>{e}</button>
+      ))}
     </div>
   )
 }

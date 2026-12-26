@@ -1,9 +1,11 @@
 import { Counter, Faces, Verdict, Waiting, pts } from './shared'
 import type { GameUi, HostGameProps, PlayerGameProps } from './types'
 import type { Who } from '../lib/types'
+import { useWords } from '../lib/edition'
 
 /** Two shelf boards; items split evenly across them. */
 function ShelfBoard({ items, size, missing, dark }: { items: (string | null)[] | null; size: number; missing?: string | null; dark?: boolean }) {
+  const w = useWords()
   const cols = Math.ceil(size / 2)
   const slots = items ?? Array.from({ length: size }, () => null)
   return (
@@ -17,7 +19,7 @@ function ShelfBoard({ items, size, missing, dark }: { items: (string | null)[] |
           ))}
         </div>
       ))}
-      {dark && <div className="shelf__night" aria-live="polite"><span className="shelf__eyes" aria-hidden="true">👀</span> Lights out… the elves are sneaking about!</div>}
+      {dark && <div className="shelf__night" aria-live="polite"><span className="shelf__eyes" aria-hidden="true">👀</span> {w('shelfNight')}</div>}
     </div>
   )
 }
@@ -50,9 +52,10 @@ function Host({ view, round }: HostGameProps) {
 }
 
 function Player({ view, round, act }: PlayerGameProps) {
+  const w = useWords()
   if (round?.size == null) return null
   const phase = view.phase
-  if (phase === 'look') return <Waiting icon="👀" title="Watch the TV!" bulletin={false}><p className="muted">Remember everything on the shelf ({round.size} things{round.shuffled ? ', and the elves will rearrange it' : ''}).</p></Waiting>
+  if (phase === 'look') return <Waiting icon="👀" title="Watch the TV!" bulletin={false}><p className="muted">Remember everything on the shelf ({round.size} things{round.shuffled ? `, and the ${w('players')} will rearrange it` : ''}).</p></Waiting>
   if (phase === 'dark') return <Waiting icon="🌙" title="Lights out…" bulletin={false}><p className="muted">Something is disappearing!</p></Waiting>
   if (!round.choices) return null
   if (phase === 'reveal') {
