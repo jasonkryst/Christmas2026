@@ -18,7 +18,7 @@ Ideas for new mini-games, written on Christmas Day 2026 after watching the famil
 - **Memory:** Shelf Shuffle
 - **Push your luck:** Cookie Jar Dare
 
-See also the holiday epics in [`docs/epics/`](epics/): the [seasons foundation](epics/00-seasons-foundation.md), [Easter](epics/easter.md) and [Thanksgiving](epics/thanksgiving.md).
+See also the holiday epics in [`docs/epics/`](epics/): the [seasons foundation](epics/00-seasons-foundation.md), [Easter](epics/easter.md) and [Thanksgiving](epics/thanksgiving.md) and [Halloween](epics/halloween.md).
 
 Every idea below fits the existing engine (`GameModule`: phases, `OnAction`, separate TV and phone views) and needs no new infrastructure unless it says so.
 
