@@ -1,0 +1,14 @@
+[
+  { "prompt": "How many bones are in an adult human body?", "answer": "206", "note": "Babies are born with nearly 300; some fuse together as we grow." },
+  { "prompt": "How many squares are on a chess board?", "answer": "64", "note": "8 rows of 8." },
+  { "prompt": "In what year did people first walk on the Moon?", "answer": "1969", "note": "Apollo 11, July 20, 1969." },
+  { "prompt": "How many minutes are in one day?", "answer": "1440", "note": "24 × 60." },
+  { "prompt": "How tall is the Eiffel Tower, in metres, to the very tip?", "answer": "330", "note": "About 330 m since a new antenna was added in 2022." },
+  { "prompt": "How many teeth does an adult usually have, counting wisdom teeth?", "answer": "32" },
+  { "prompt": "How many hearts does an octopus have?", "answer": "3", "note": "Two pump blood to the gills, one to the rest of the body." },
+  { "prompt": "In what year did the first iPhone go on sale?", "answer": "2007" },
+  { "prompt": "Add up every dot on a standard six-sided die. What's the total?", "answer": "21", "note": "1 + 2 + 3 + 4 + 5 + 6." },
+  { "prompt": "How many years did the Hundred Years' War actually last?", "answer": "116", "note": "From 1337 to 1453." },
+  { "prompt": "How many keys are on a standard piano?", "answer": "88", "note": "52 white and 36 black." },
+  { "prompt": "How many countries are there in the United Nations?", "answer": "193" }
+]

@@ -1,0 +1,17 @@
+[
+  { "prompt": "Most likely to eat dessert first", "tags": ["naughty"] },
+  { "prompt": "Most likely to laugh at their own joke", "tags": ["naughty"] },
+  { "prompt": "Most likely to sleep through an alarm", "tags": ["naughty"] },
+  { "prompt": "Most likely to get lost even with GPS", "tags": ["naughty"] },
+  { "prompt": "Most likely to argue with the referee", "tags": ["naughty"] },
+  { "prompt": "Most likely to take 100 selfies in a day", "tags": ["naughty"] },
+  { "prompt": "Most likely to sneak snacks into a movie theatre", "tags": ["naughty"] },
+  { "prompt": "Most likely to forget where they parked", "tags": ["naughty"] },
+  { "prompt": "Most likely to start a dance party in the kitchen", "tags": ["nice"] },
+  { "prompt": "Most likely to remember everyone's birthday", "tags": ["nice"] },
+  { "prompt": "Most likely to share their fries", "tags": ["nice"] },
+  { "prompt": "Most likely to cheer the loudest at a game", "tags": ["nice"] },
+  { "prompt": "Most likely to adopt every stray pet", "tags": ["nice"] },
+  { "prompt": "Most likely to plan the perfect party", "tags": ["nice"] },
+  { "prompt": "Most likely to bring snacks for everyone", "tags": ["nice"] }
+]

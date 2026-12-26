@@ -3,10 +3,12 @@ import { Avatar } from '../components/Avatar'
 import type { Who } from '../lib/types'
 import { Verdict, Waiting, pts } from './shared'
 import type { GameUi, HostGameProps, PlayerGameProps } from './types'
+import { useWords } from '../lib/edition'
 
 interface Clue { player: Who; clue: string; votes: number }
 
 function Host({ view, round }: HostGameProps) {
+  const w = useWords()
   if (round?.total == null) return null
   const connected = view.players.filter((p) => p.connected)
   const clues: Clue[] = round.clues ?? []
@@ -16,7 +18,7 @@ function Host({ view, round }: HostGameProps) {
       <p className="counter">Case <strong>{round.index + 1}</strong> of {round.total}</p>
       {view.phase === 'clue' && (
         <>
-          <div className="tag prompt-tag prompt-tag--compact">Everyone has a secret word. One elf's word is different…</div>
+          <div className="tag prompt-tag prompt-tag--compact">Everyone has a secret word. One {w('player')}'s word is different…</div>
           <p className="counter"><strong>{round.clued.length}</strong> of {connected.length} clues in</p>
           <ul className="santa-seals">
             {connected.map((p) => (
@@ -31,9 +33,9 @@ function Host({ view, round }: HostGameProps) {
       {view.phase !== 'clue' && (
         <>
           {revealing
-            ? <div className="tag prompt-tag prompt-tag--compact odd-words">Most elves had <strong>{round.commonWord}</strong>. The odd elf had <strong className="odd-words__odd">{round.oddWord}</strong>.</div>
-            : <div className="tag prompt-tag prompt-tag--compact">Who's the odd elf? Vote on your phone! <small>({round.voted.length} of {connected.length} voted)</small></div>}
-          {revealing && <p className="odd-verdict">{round.escaped ? `😈 ${round.odd?.name} blended in and escaped!` : `🎯 Caught! ${round.odd?.name} was the odd elf.`}</p>}
+            ? <div className="tag prompt-tag prompt-tag--compact odd-words">Most {w('players')} had <strong>{round.commonWord}</strong>. The {w('oddOne')} had <strong className="odd-words__odd">{round.oddWord}</strong>.</div>
+            : <div className="tag prompt-tag prompt-tag--compact">Who's the {w('oddOne')}? Vote on your phone! <small>({round.voted.length} of {connected.length} voted)</small></div>}
+          {revealing && <p className="odd-verdict">{round.escaped ? `😈 ${round.odd?.name} blended in and escaped!` : `🎯 Caught! ${round.odd?.name} was the ${w('oddOne')}.`}</p>}
           <ul className="odd-clues">
             {clues.map((c, i) => {
               const isOdd = revealing && round.odd?.id === c.player.id
@@ -43,7 +45,7 @@ function Host({ view, round }: HostGameProps) {
                   <span className="odd-clue__name">{c.player.name}</span>
                   <span className="odd-clue__word">“{c.clue}”</span>
                   {revealing && <span className="odd-clue__votes">{'🗳️'.repeat(Math.min(c.votes, 6))}{c.votes === 0 ? '—' : ''}</span>}
-                  {isOdd && <span className="odd-clue__badge">🕵️ ODD ELF</span>}
+                  {isOdd && <span className="odd-clue__badge">🕵️ {w('oddOne').toUpperCase()}</span>}
                 </li>
               )
             })}
@@ -59,6 +61,7 @@ function Player(props: PlayerGameProps) {
 }
 
 function Inner({ view, round, act }: PlayerGameProps) {
+  const w = useWords()
   const [text, setText] = useState('')
   const [tried, setTried] = useState(false)
   if (round?.total == null) return null
@@ -68,7 +71,7 @@ function Inner({ view, round, act }: PlayerGameProps) {
     if (round.myClue) {
       return (
         <Waiting icon="🗝️" title={`Your clue: “${round.myClue}”`}>
-          <p className="muted">Your word: <strong>{round.word}</strong>. Waiting for the other elves…</p>
+          <p className="muted">Your word: <strong>{round.word}</strong>. Waiting for the other {w('players')}…</p>
         </Waiting>
       )
     }
@@ -76,7 +79,7 @@ function Inner({ view, round, act }: PlayerGameProps) {
       <form className="stack" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { act('clue', { text: text.trim() }); setTimeout(() => setTried(true), 800) } }}>
         <p className="muted small center">Your secret word is</p>
         <p className="odd-secret">{round.word}</p>
-        <p className="muted small">Give a ONE-word clue. Too obvious and the odd elf will copy you; too vague and you look suspicious! (You can't use your word.)</p>
+        <p className="muted small">Give a ONE-word clue. Too obvious and the {w('oddOne')} will copy you; too vague and you look suspicious! (You can't use your word.)</p>
         <input className="input" maxLength={24} autoComplete="off" enterKeyHint="send" placeholder="One word…" value={text} onChange={(e) => { setText(e.target.value.replace(/\s/g, '')); setTried(false) }} aria-label="Your clue" />
         {tried && <p className="muted small">That's too close to your word. Try another!</p>}
         <button className="key key--gilt key--block" disabled={!text.trim()}>Give clue</button>
@@ -107,8 +110,8 @@ function Inner({ view, round, act }: PlayerGameProps) {
   return (
     <div className="stack center">
       {round.wasOdd
-        ? <Verdict good={round.escaped}>{round.escaped ? 'You were the odd elf, and you got away! 😈' : 'You were the odd elf! Caught! 🕵️'}</Verdict>
-        : <Verdict good={round.spotted}>{round.spotted ? 'You found the odd elf! 🎯' : 'The odd elf fooled you!'}</Verdict>}
+        ? <Verdict good={round.escaped}>{round.escaped ? `You were the ${w('oddOne')}, and you got away! 😈` : `You were the ${w('oddOne')}! Caught! 🕵️`}</Verdict>
+        : <Verdict good={round.spotted}>{round.spotted ? `You found the ${w('oddOne')}! 🎯` : `The ${w('oddOne')} fooled you!`}</Verdict>}
       {view.you.roundPoints > 0 && <p className="phone__score">{pts(view.you.roundPoints)} this game</p>}
       <p className="muted">Everyone else had <strong>{round.commonWord}</strong>. {round.odd?.name} had <strong>{round.oddWord}</strong>.</p>
     </div>

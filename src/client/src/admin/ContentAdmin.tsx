@@ -12,24 +12,28 @@ interface Entry {
   alternates: string[]
   note: string | null
   tags: string[]
+  /** Empty = every edition. */
+  editions: string[]
   enabled: boolean
   source: string
   updatedAt: string
 }
-interface Summary { game: GameInfo; total: number; enabled: number }
+interface Summary { game: GameInfo; total: number; enabled: number; byEdition: Record<string, number> }
+interface EditionRef { id: string; label: string; emoji: string }
 
-const empty = (gameType: string) => ({ gameType, prompt: '', answer: '', alternates: '', note: '', tags: '', enabled: true })
+const empty = (gameType: string, editions: string[] = []) => ({ gameType, prompt: '', answer: '', alternates: '', note: '', tags: '', editions, enabled: true })
 type Draft = ReturnType<typeof empty> & { id?: string }
 
 const toDraft = (e: Entry): Draft => ({
   id: e.id, gameType: e.gameType, prompt: e.prompt, answer: e.answer ?? '',
-  alternates: e.alternates.join('\n'), note: e.note ?? '', tags: e.tags.join(', '), enabled: e.enabled,
+  alternates: e.alternates.join('\n'), note: e.note ?? '', tags: e.tags.join(', '), editions: e.editions ?? [], enabled: e.enabled,
 })
 const fromDraft = (d: Draft) => ({
   gameType: d.gameType, prompt: d.prompt, answer: d.answer || null,
   alternates: d.alternates.split('\n').map((s) => s.trim()).filter(Boolean),
   note: d.note || null,
   tags: d.tags.split(',').map((s) => s.trim()).filter(Boolean),
+  editions: d.editions,
   enabled: d.enabled,
 })
 
@@ -41,14 +45,19 @@ export function ContentAdmin() {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
+  const [editions, setEditions] = useState<EditionRef[]>([])
+  const [edition, setEdition] = useState('')
+  useEffect(() => { api<{ editions: EditionRef[] }>('/api/admin/editions').then((r) => setEditions(r.editions)).catch(() => {}) }, [])
+  const editionName = (id: string) => { const e = editions.find((x) => x.id === id); return e ? `${e.emoji} ${e.label}` : id }
 
   const loadSummary = useCallback(() => api<Summary[]>('/api/admin/content/summary').then((s) => { setSummary(s); setGame((g) => g || s[0]?.game.id || '') }), [])
   const loadItems = useCallback(() => {
     if (!game) return
     const params = new URLSearchParams({ gameType: game })
     if (q.trim()) params.set('q', q.trim())
+    if (edition) params.set('edition', edition)
     return api<Entry[]>(`/api/admin/content?${params}`).then(setItems)
-  }, [game, q])
+  }, [game, q, edition])
 
   useEffect(() => { void loadSummary() }, [loadSummary])
   useEffect(() => { const t = setTimeout(() => void loadItems(), 200); return () => clearTimeout(t) }, [loadItems])
@@ -108,7 +117,7 @@ export function ContentAdmin() {
           <button key={s.game.id} className={`admin__game${s.game.id === game ? ' is-on' : ''}`} onClick={() => { setGame(s.game.id); setDraft(null) }}>
             <span aria-hidden="true">{s.game.icon}</span>
             <span className="grow">{s.game.name}</span>
-            <small>{s.enabled}/{s.total}</small>
+            <small title={edition ? `Enabled items ${editionName(edition)} can use` : 'Enabled / total'}>{edition ? s.byEdition?.[edition] ?? 0 : `${s.enabled}/${s.total}`}</small>
           </button>
         ))}
       </aside>
@@ -116,7 +125,7 @@ export function ContentAdmin() {
       <section className="admin__panel">
         <div className="row">
           <h1 className="grow">{info?.game.icon} {info?.game.name}</h1>
-          {game !== 'snowball-showdown' && <button className="key key--gilt key--small" onClick={() => setDraft(empty(game))}>Add item</button>}
+          {game !== 'snowball-showdown' && <button className="key key--gilt key--small" onClick={() => setDraft(empty(game, edition ? [edition] : []))}>Add item</button>}
         </div>
         {game === 'snowball-showdown' && <p className="muted">Snowball Showdown doesn't use any questions — nothing to edit here.</p>}
         {flash && <p className="admin__flash" role="status">{flash}</p>}
@@ -130,6 +139,24 @@ export function ContentAdmin() {
             {spec.alternates && <Field spec={spec.alternates} value={draft.alternates} onChange={(v) => setDraft({ ...draft, alternates: v })} multiline />}
             {spec.note && <Field spec={spec.note} value={draft.note} onChange={(v) => setDraft({ ...draft, note: v })} multiline />}
             {spec.tags && <Field spec={spec.tags} value={draft.tags} onChange={(v) => setDraft({ ...draft, tags: v })} />}
+            {editions.length > 1 && (
+              <fieldset className="admin__editions">
+                <legend>Which editions use it?</legend>
+                <label><input type="checkbox" checked={draft.editions.length === 0} onChange={(e) => setDraft({ ...draft, editions: e.target.checked ? [] : [editions[0].id] })} /> Every edition</label>
+                {editions.map((ed) => (
+                  <label key={ed.id}>
+                    <input
+                      type="checkbox" disabled={draft.editions.length === 0} checked={draft.editions.length === 0 || draft.editions.includes(ed.id)}
+                      onChange={(e) => {
+                        const next = e.target.checked ? [...draft.editions, ed.id] : draft.editions.filter((x) => x !== ed.id)
+                        if (next.length > 0) setDraft({ ...draft, editions: next })
+                      }}
+                    /> {ed.emoji} {ed.label}
+                  </label>
+                ))}
+                <small className="muted">Keep holiday-specific items to their edition; neutral ones can go everywhere.</small>
+              </fieldset>
+            )}
             {info && <TvPreviewFrame game={info.game} draft={draft} />}
             <label className="row"><input type="checkbox" checked={draft.enabled} onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })} /> Use this in games</label>
             <div className="row">
@@ -143,6 +170,12 @@ export function ContentAdmin() {
           <>
             <div className="row admin__tools">
               <input className="input admin__search" type="search" placeholder="Search…" aria-label="Search questions" value={q} onChange={(e) => setQ(e.target.value)} />
+              {editions.length > 1 && (
+                <select className="input admin__select" aria-label="Edition" value={edition} onChange={(e) => setEdition(e.target.value)}>
+                  <option value="">All editions</option>
+                  {editions.map((ed) => <option key={ed.id} value={ed.id}>{ed.emoji} {ed.label}</option>)}
+                </select>
+              )}
               <button className="key key--ghost key--small" onClick={exportJson}>Export JSON</button>
               <label className="key key--ghost key--small">
                 Import JSON
@@ -155,7 +188,11 @@ export function ContentAdmin() {
               <tbody>
                 {items.map((e) => (
                   <tr key={e.id} className={e.enabled ? '' : 'is-off'}>
-                    <td>{e.prompt}{e.tags.length > 0 && <small className="admin__tags">{e.tags.join(', ')}</small>}</td>
+                    <td>
+                      {e.prompt}
+                      {e.tags.length > 0 && <small className="admin__tags">{e.tags.join(', ')}</small>}
+                      {editions.length > 1 && <small className="admin__edtags">{(e.editions ?? []).length === 0 ? 'Every edition' : e.editions.map(editionName).join(' · ')}</small>}
+                    </td>
                     {spec.answer && <td>{e.answer}</td>}
                     <td>{e.enabled ? 'On' : 'Off'}</td>
                     <td className="admin__actions">

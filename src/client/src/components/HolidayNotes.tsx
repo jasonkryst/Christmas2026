@@ -4,13 +4,15 @@ import { NoteToast } from './NoteToast'
 import { serverTime } from '../lib/clock'
 import { buzz } from '../lib/sound'
 import type { InboxNote, PlayerView } from '../lib/types'
+import { useEdition, useWords } from '../lib/edition'
 
-const QUICK = ['Merry Christmas! 🎄', 'Nice one! 👏', "You're going down 😈", 'How?! 🤯', 'Cheater! 😂', 'Pass the cookies 🍪']
 const MAX = 80
 
 /** Phone: compose a note to one person or everyone (optionally anonymous), and see what you've received. */
 export function HolidayNotes({ view, send }: { view: PlayerView; send: (to: string | null, text: string, anonymous: boolean) => Promise<string | null | undefined> }) {
   const [open, setOpen] = useState(false)
+  const w = useWords()
+  const quick = useEdition()?.quickNotes ?? []
   const [to, setTo] = useState<string>('')
   const [text, setText] = useState('')
   const [anon, setAnon] = useState(false)
@@ -58,13 +60,13 @@ export function HolidayNotes({ view, send }: { view: PlayerView; send: (to: stri
           onOpen={() => { setToast(null); setOpen(true); setMsg(null) }}
         />
       )}
-      <button type="button" className="notes__toggle" aria-label="Holiday Notes" onClick={() => { setOpen(true); setMsg(null) }}>💌</button>
+      <button type="button" className="notes__toggle" onClick={() => { setOpen(true); setMsg(null) }}><span aria-hidden="true">{w('notesIcon')}</span> <span className="notes__label">{w('notesName')}</span></button>
       {open && (
-        <div className="sheet" role="dialog" aria-modal="true" aria-label="Holiday Notes">
+        <div className="sheet" role="dialog" aria-modal="true" aria-label={w('notesName')}>
           <div className="sheet__backdrop" onClick={() => setOpen(false)} />
           <form className="sheet__panel stack" onSubmit={(e) => { e.preventDefault(); void submit(text) }}>
             <header className="sheet__head">
-              <h2>💌 Holiday Notes</h2>
+              <h2>{w('notesIcon')} {w('notesName')}</h2>
               <button type="button" className="key key--ghost key--small" onClick={() => setOpen(false)}>Close</button>
             </header>
             <label className="field">
@@ -75,7 +77,7 @@ export function HolidayNotes({ view, send }: { view: PlayerView; send: (to: stri
               </select>
             </label>
             <div className="chips notes__quick">
-              {QUICK.map((q) => <button key={q} type="button" className="chip" onClick={() => void submit(q)}>{q}</button>)}
+              {quick.map((q) => <button key={q} type="button" className="chip" onClick={() => void submit(q)}>{q}</button>)}
             </div>
             <textarea className="input" rows={2} maxLength={MAX} placeholder="Or write your own…" value={text} onChange={(e) => setText(e.target.value)} />
             <div className="notes__row">
@@ -91,7 +93,7 @@ export function HolidayNotes({ view, send }: { view: PlayerView; send: (to: stri
                   {[...inbox].reverse().map((n) => (
                     <li key={`${n.id}`}>
                       {n.from ? <Avatar id={n.from.avatar} size={28} /> : <span>🤫</span>}
-                      <span><strong>{n.from?.name ?? 'Secret Santa'}{n.toAll ? ' → all' : ''}:</strong> {n.text}</span>
+                      <span><strong>{n.from?.name ?? w('anonName')}{n.toAll ? ' → all' : ''}:</strong> {n.text}</span>
                     </li>
                   ))}
                 </ul>

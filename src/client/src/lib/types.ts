@@ -27,6 +27,8 @@ export interface HostPlayer extends Who {
 
 interface CommonView {
   roomCode: string
+  /** The party's edition id (see lib/edition.ts). */
+  edition: string
   stage: Stage
   version: number
   serverNow: number
@@ -78,11 +80,29 @@ export interface PlayerView extends CommonView {
   playerCount: number
   players: (Who & { connected: boolean })[]
   playlist: string[]
-  catalog: GameInfo[] | null
+  /** Host only, in the lobby: every game, named for this edition. */
+  catalog: LobbyGame[] | null
+  /** Host only, in the lobby: which editions they may switch to. */
+  editionChoice: EditionChoice | null
   roundCount: number
   spectating: boolean
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   round: any
+}
+
+export interface LobbyGame extends GameInfo {
+  /** In this edition's default line-up. */
+  recommended: boolean
+  /** Set for a game themed for another edition, e.g. "🎄 Christmas". */
+  themedFor: string | null
+}
+
+export interface EditionChoice {
+  current: string
+  reason: string
+  suggested: string | null
+  locked: boolean
+  options: { id: string; label: string; emoji: string }[]
 }
 
 export interface RoomEvent {
@@ -97,4 +117,5 @@ export interface AppConfig {
   maxNameLength: number
   avatars: string[]
   games: GameInfo[]
+  edition: import('./edition').Edition
 }

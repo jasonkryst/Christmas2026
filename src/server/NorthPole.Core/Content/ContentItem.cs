@@ -11,7 +11,14 @@ public sealed record ContentItem(
     string? Answer,
     IReadOnlyList<string> Alternates,
     string? Note,
-    IReadOnlyList<string> Tags);
+    IReadOnlyList<string> Tags,
+    IReadOnlyList<string>? Editions = null)
+{
+    /// <summary>Which editions may use this item. Empty means every edition.</summary>
+    public IReadOnlyList<string> Editions { get; init; } = Editions ?? [];
+
+    public bool In(string edition) => Editions.Count == 0 || Editions.Contains(edition, StringComparer.OrdinalIgnoreCase);
+}
 
 /// <summary>Supplies enabled content for a game type. Must be fast and synchronous (called inside the room lock).</summary>
 public interface IContentSource

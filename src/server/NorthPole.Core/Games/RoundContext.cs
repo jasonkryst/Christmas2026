@@ -16,6 +16,10 @@ public sealed class RoundContext
     private readonly Action _markDirty;
     private readonly Func<string, int, IReadOnlyList<ContentItem>> _drawContent;
     private readonly IReadOnlyDictionary<string, int> _settings;
+    private readonly Func<string, string> _word;
+
+    /// <summary>A word from the party's edition, e.g. "player" ("elf" at Christmas).</summary>
+    public string Word(string key) => _word(key);
 
     public RoundContext(
         IReadOnlyList<Player> players,
@@ -26,8 +30,10 @@ public sealed class RoundContext
         Action<string, object?> hostEvent,
         Action markDirty,
         Func<string, int, IReadOnlyList<ContentItem>> drawContent,
-        IReadOnlyDictionary<string, int>? settings = null)
+        IReadOnlyDictionary<string, int>? settings = null,
+        Func<string, string>? word = null)
     {
+        _word = word ?? (k => Editions.EditionCatalog.Shared.Default.Word(k));
         _settings = settings ?? new Dictionary<string, int>();
         Players = players;
         _clock = clock;

@@ -11,6 +11,7 @@ import { useRoomHub, type JoinReply } from '../lib/hub'
 import { playCue, unlockAudio } from '../lib/sound'
 import { saveHost, savedHost, type SavedHost } from '../lib/storage'
 import type { AppConfig, HostView, RoomEvent } from '../lib/types'
+import { setEdition, useEdition, useWords } from '../lib/edition'
 
 /** /host — the TV. Start a party (with PIN if required), then show the stage. */
 export function HostPage() {
@@ -31,7 +32,8 @@ function HostGate({ message, onCreated }: { message: string | null; onCreated: (
   const [pin, setPin] = useState('')
   const [error, setError] = useState<string | null>(message)
   const [busy, setBusy] = useState(false)
-  useEffect(() => { api<AppConfig>('/api/config').then(setConfig).catch((e) => setError(e.message)) }, [])
+  const w = useWords()
+  useEffect(() => { api<AppConfig>('/api/config').then((c) => { setEdition(c.edition); setConfig(c) }).catch((e) => setError(e.message)) }, [])
 
   const start = async () => {
     unlockAudio() // this click is our one chance to enable sound on the TV
@@ -53,7 +55,7 @@ function HostGate({ message, onCreated }: { message: string | null; onCreated: (
     <div className="hostgate">
       <Snowfall />
       <div className="hostgate__card">
-        <h1>North Pole<br />Party Night</h1>
+        <h1>{w('titleTop')}<br />{w('titleBottom')}</h1>
         <p>Put this screen where everyone can see it, turn the sound up, and start the party.</p>
         <form onSubmit={(e) => { e.preventDefault(); void start() }}>
           {config?.hostPinRequired && (
@@ -87,6 +89,8 @@ function HostLive({ host, onGone }: { host: SavedHost; onGone: (msg: string) => 
   }, [])
 
   const { view, status, invoke, send } = useRoomHub<HostView>({ enabled: true, key: host.code, join, onEvents })
+  const edition = useEdition(view?.edition)
+  const w = useWords()
   const query = useCallback(<T,>(what: string) => what === 'strokes' ? invoke<T>('GetStrokes') : Promise.resolve(undefined), [invoke])
 
   // After a TV refresh the browser blocks audio until someone clicks once.
@@ -105,9 +109,9 @@ function HostLive({ host, onGone }: { host: SavedHost; onGone: (msg: string) => 
   return (
     <>
       <Snowfall />
-      {view
+      {view && edition
         ? <HostStage view={view} query={query} onNext={() => send('HostAdvance')} onLeave={() => onGone('Party closed. Start a new one any time!')} />
-        : <div className="hostgate"><div className="hostgate__card"><h1>Warming up the sleigh…</h1></div></div>}
+        : <div className="hostgate"><div className="hostgate__card"><h1>{w('tvLoading')}</h1></div></div>}
       {needsTap && view && <div className="conn" style={{ background: 'var(--pine-deep)' }}>Click anywhere to turn on sound</div>}
       <ReactionLayer />
       <ConnectionPill status={status} />

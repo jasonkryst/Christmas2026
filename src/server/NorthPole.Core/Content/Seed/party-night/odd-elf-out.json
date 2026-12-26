@@ -1,0 +1,16 @@
+[
+  { "prompt": "Guitar", "answer": "Ukulele" },
+  { "prompt": "Pizza", "answer": "Taco" },
+  { "prompt": "Beach", "answer": "Lake" },
+  { "prompt": "Lion", "answer": "Tiger" },
+  { "prompt": "Pancake", "answer": "Waffle" },
+  { "prompt": "Soccer", "answer": "Rugby" },
+  { "prompt": "Coffee", "answer": "Tea" },
+  { "prompt": "Rocket", "answer": "Airplane" },
+  { "prompt": "Castle", "answer": "Palace" },
+  { "prompt": "Volcano", "answer": "Mountain" },
+  { "prompt": "Cupcake", "answer": "Muffin" },
+  { "prompt": "Bicycle", "answer": "Scooter" },
+  { "prompt": "Lighthouse", "answer": "Windmill" },
+  { "prompt": "Dolphin", "answer": "Shark" }
+]

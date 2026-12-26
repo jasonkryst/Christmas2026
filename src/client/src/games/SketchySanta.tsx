@@ -4,6 +4,7 @@ import type { Who } from '../lib/types'
 import { SPACE, drawStroke, useSquareCanvas, type Stroke } from './canvas'
 import { Faces, Verdict, Waiting, pts } from './shared'
 import type { GameUi, HostGameProps, PlayerGameProps } from './types'
+import { useWords } from '../lib/edition'
 
 /** The TV canvas: replays strokes as they stream in, resyncs if it missed any. */
 function TvCanvas({ strokeCount, turn, query }: { strokeCount: number; turn: number; query: HostGameProps['query'] }) {
@@ -161,6 +162,7 @@ function ArtistPad({ palette, act }: { palette: string[]; act: PlayerGameProps['
 }
 
 function Player({ view, round, act }: PlayerGameProps) {
+  const w = useWords()
   const [guess, setGuess] = useState('')
   if (!round) return null
   const artist = round.role === 'artist'
@@ -170,7 +172,7 @@ function Player({ view, round, act }: PlayerGameProps) {
       <div className="stack center">
         <p className="muted">It was</p>
         <p className="verdict verdict--yes">{round.word}</p>
-        {artist ? <p className="phone__score">{round.solvedCount} {round.solvedCount === 1 ? 'elf' : 'elves'} guessed your drawing! {round.solvedCount > 0 && pts(round.solvedCount * 100)}</p>
+        {artist ? <p className="phone__score">{round.solvedCount} {w(round.solvedCount === 1 ? 'player' : 'players')} guessed your drawing! {round.solvedCount > 0 && pts(round.solvedCount * 100)}</p>
           : round.solved ? <p className="phone__score">You got it! {pts(round.points)}</p> : <p className="muted">Better luck next drawing!</p>}
       </div>
     )

@@ -10,6 +10,10 @@
   <ItemGroup>
     <!-- Built-in starter content. Seeds the database on first run and is the fallback if a game has no enabled DB content. -->
     <EmbeddedResource Include="Content\Seed\*.json" LogicalName="seed.%(Filename).json" />
+    <!-- Starter content written for one edition: seeds as seedpack.<edition>.<game>.json. -->
+    <EmbeddedResource Include="Content\Seed\party-night\*.json" LogicalName="seedpack.party-night.%(Filename).json" />
+    <!-- Editions (themes, words, calendar windows, default games). See docs/editions.md. -->
+    <EmbeddedResource Include="Editions\Data\*.json" LogicalName="edition.%(Filename).json" />
   </ItemGroup>
 
   <ItemGroup>

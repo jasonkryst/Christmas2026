@@ -167,7 +167,7 @@ export const sfxEnabled = () => prefs.sfx
 
 // Public-domain carols, as [note, beats]. "-" is a rest.
 type Score = { bpm: number; notes: [string, number][] }
-const SONGS: Score[] = [
+const CHRISTMAS_SONGS: Score[] = [
   { // Jingle Bells (chorus)
     bpm: 150,
     notes: [
@@ -198,6 +198,41 @@ const SONGS: Score[] = [
     ],
   },
 ]
+
+/** Year-round tunes (public domain) for editions without their own. */
+const PARTY_SONGS: Score[] = [
+  { // Ode to Joy
+    bpm: 132,
+    notes: [
+      ['E4', 1], ['E4', 1], ['F4', 1], ['G4', 1], ['G4', 1], ['F4', 1], ['E4', 1], ['D4', 1],
+      ['C4', 1], ['C4', 1], ['D4', 1], ['E4', 1], ['E4', 1.5], ['D4', 0.5], ['D4', 2],
+      ['E4', 1], ['E4', 1], ['F4', 1], ['G4', 1], ['G4', 1], ['F4', 1], ['E4', 1], ['D4', 1],
+      ['C4', 1], ['C4', 1], ['D4', 1], ['E4', 1], ['D4', 1.5], ['C4', 0.5], ['C4', 2], ['-', 2],
+    ],
+  },
+  { // Twinkle, Twinkle, Little Star
+    bpm: 120,
+    notes: [
+      ['C4', 1], ['C4', 1], ['G4', 1], ['G4', 1], ['A4', 1], ['A4', 1], ['G4', 2],
+      ['F4', 1], ['F4', 1], ['E4', 1], ['E4', 1], ['D4', 1], ['D4', 1], ['C4', 2],
+      ['G4', 1], ['G4', 1], ['F4', 1], ['F4', 1], ['E4', 1], ['E4', 1], ['D4', 2],
+      ['G4', 1], ['G4', 1], ['F4', 1], ['F4', 1], ['E4', 1], ['E4', 1], ['D4', 2],
+      ['C4', 1], ['C4', 1], ['G4', 1], ['G4', 1], ['A4', 1], ['A4', 1], ['G4', 2],
+      ['F4', 1], ['F4', 1], ['E4', 1], ['E4', 1], ['D4', 1], ['D4', 1], ['C4', 2], ['-', 2],
+    ],
+  },
+]
+
+let SONGS: Score[] = CHRISTMAS_SONGS
+
+/** Picks the music-box tunes for the party's edition (takes effect at the next song). */
+export function setMusicEdition(id: string) {
+  const next = id === 'christmas' ? CHRISTMAS_SONGS : PARTY_SONGS
+  if (next === SONGS) return
+  SONGS = next
+  songIndex = 0
+  noteIndex = 0
+}
 
 let musicTimer: ReturnType<typeof setInterval> | null = null
 let songIndex = 0

@@ -23,26 +23,8 @@ public sealed partial class Room
     /// <summary>When on: mystery gifts, side bets and secret missions.</summary>
     public bool Surprises { get; private set; } = true;
 
-    private static readonly object NewsSender = new { id = Guid.Empty, name = "North Pole News", avatar = "elf" };
-
-    private static readonly string[] MissionList =
-    [
-        "Get someone to say the word \"reindeer\".",
-        "Get three different people to high-five you.",
-        "Make someone laugh out loud.",
-        "Get someone to hum or sing a Christmas song.",
-        "Sneak the word \"tinsel\" into conversation three times.",
-        "Find out everyone's favourite Christmas cookie.",
-        "Do a reindeer impression and get someone to guess what it is.",
-        "Get someone to say \"ho ho ho\".",
-        "Start a slow clap for whoever is in the lead.",
-        "Get someone to tell you their favourite Christmas movie.",
-        "Convince someone that you once met a real elf.",
-        "Get two people to swap seats.",
-        "Get the Head Elf to say the word \"jingle\".",
-        "Give a dramatic speech about how much you love snow.",
-        "Get someone to show you a dance move.",
-    ];
+    /// <summary>Whispers come "from" the edition's news desk.</summary>
+    private object NewsSender => new { id = Guid.Empty, name = Edition.Word("newsName"), avatar = Edition.Word("newsAvatar") };
 
     private sealed record Mission(Guid PlayerId, string Text, int LastRound);
 
@@ -81,7 +63,7 @@ public sealed partial class Room
     {
         if (avatar is null || kind is "join" or "note") return;
         var who = _players.FirstOrDefault(p => p.Avatar == avatar);
-        if (who is not null) Whisper(who, $"📺 You're on the North Pole News: \"{text}\"");
+        if (who is not null) Whisper(who, Edition.Say("news.you", ("text", text)));
     }
 
     private void ResetSurprises()
@@ -94,7 +76,7 @@ public sealed partial class Room
     /// <summary>Round over: settle bets, maybe hand out a gift, expire missions, then whisper to everyone.</summary>
     private void SurprisesAfterRound(Dictionary<Guid, int> ranksBefore)
     {
-        var gameName = _module?.Info.Name ?? "that game";
+        var gameName = _module is null ? "that game" : Edition.Skin(_module.Info).Name;
 
         // Side bets on this round: whoever scored most this round (ties all count).
         if (_betRound == _roundIndex && _bets.Count > 0)
@@ -116,7 +98,7 @@ public sealed partial class Room
                 else Whisper(v, $"🎯 Your bet on {(pick == v.Id ? "yourself" : picked.Name)} didn't come in this time.");
             }
             if (right > 0 && winners.Count > 0)
-                AddNews("bet", $"🎯 {right} {(right == 1 ? "elf" : "elves")} called it: {string.Join(" & ", winners.Select(w => w.Name))} won {gameName}!", null);
+                AddNews("bet", $"🎯 {right} {Edition.Word(right == 1 ? "player" : "players")} called it: {string.Join(" & ", winners.Select(w => w.Name))} won {gameName}!", null);
         }
         _bets.Clear();
         _betRound = -1;
@@ -129,7 +111,7 @@ public sealed partial class Room
             var lucky = bottom[_random.Next(bottom.Count)];
             var gift = _random.Next(2, 7) * 50;
             Award(lucky, gift, "mystery-gift");
-            AddNews("gift", $"🎁 Santa's Mystery Gift! {lucky.Name} unwraps {gift} bonus points!", lucky.Avatar);
+            AddNews("gift", Edition.Say("news.gift", ("name", lucky.Name), ("points", gift)), lucky.Avatar);
             Cue("pop");
         }
 
@@ -187,7 +169,7 @@ public sealed partial class Room
         if (_players.Count(p => p.Connected) < 3 || candidates.Count == 0 || _random.NextDouble() >= MissionChance) return;
         var agent = candidates[_random.Next(candidates.Count)];
         // Lasts through this game and the next, so there's time for it to come up naturally.
-        _mission = new Mission(agent.Id, MissionList[_random.Next(MissionList.Length)], _roundIndex + 1);
+        _mission = new Mission(agent.Id, Edition.Missions[_random.Next(Edition.Missions.Count)], _roundIndex + 1);
         Whisper(agent, "🕵️ Psst… you have a SECRET MISSION! It's at the top of your screen. Don't tell anyone!");
     }
 
@@ -212,7 +194,7 @@ public sealed partial class Room
         lock (_sync)
         {
             Touch();
-            if (HeadElf()?.Id != byPlayer) return "Only the Head Elf can judge missions.";
+            if (HeadElf()?.Id != byPlayer) return $"Only the {Host} can judge missions.";
             if (_mission is not { } m) return "There's no mission right now.";
             _mission = null;
             var agent = _players.FirstOrDefault(p => p.Id == m.PlayerId);
@@ -223,7 +205,7 @@ public sealed partial class Room
                 AddNews("mission", $"🕵️ MISSION ACCOMPLISHED! {agent.Name}'s secret mission was: {m.Text.TrimEnd('.')}. +{MissionPoints}!", agent.Avatar);
                 Cue("fanfare");
             }
-            else Whisper(agent, "🕵️ The Head Elf says your mission isn't done. Better luck next time!");
+            else Whisper(agent, $"🕵️ The {Host} says your mission isn't done. Better luck next time!");
             MarkDirty();
             return null;
         }
@@ -233,7 +215,7 @@ public sealed partial class Room
 
     private object SurprisesPlayerView(Player p, bool isHeadElf)
     {
-        var next = _roundIndex + 1 < _playlist.Count ? _catalog.Info(_playlist[_roundIndex + 1]) : null;
+        var next = _roundIndex + 1 < _playlist.Count ? Info(_playlist[_roundIndex + 1]) : null;
         var agent = _mission is { } m ? _players.FirstOrDefault(x => x.Id == m.PlayerId) : null;
         return new
         {

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Snowfall } from '../components/Snowfall'
+import { useTodayEdition, wordsOf } from '../lib/edition'
 
 export function Home() {
   const nav = useNavigate()
   const [code, setCode] = useState('')
   const [version, setVersion] = useState<string | null>(null)
+  const w = wordsOf(useTodayEdition())
   useEffect(() => {
     fetch('/api/health').then((r) => r.json()).then((h: { version?: string }) => setVersion(h.version ?? null)).catch(() => {})
   }, [])
@@ -13,8 +15,8 @@ export function Home() {
     <div className="home">
       <Snowfall density={0.6} />
       <main className="home__main">
-        <h1 className="home__title">North Pole<br />Party Night</h1>
-        <p className="home__lede">A holiday party game for the whole family. One TV, everyone's phones.</p>
+        <h1 className="home__title">{w('titleTop')}<br />{w('titleBottom')}</h1>
+        <p className="home__lede">{w('lede')}</p>
 
         <form className="home__join tag" onSubmit={(e) => { e.preventDefault(); if (code.trim().length === 4) nav(`/join/${code.trim().toUpperCase()}`) }}>
           <label htmlFor="code" className="home__joinlabel">Got a code from the TV?</label>

@@ -2,10 +2,12 @@ import { useState } from 'react'
 import type { Who } from '../lib/types'
 import { Blanked, Counter, Faces, Verdict, Waiting, pts } from './shared'
 import type { GameUi, HostGameProps, PlayerGameProps } from './types'
+import { useWords } from '../lib/edition'
 
 interface Opt { id: number; text: string; isTruth?: boolean; isHouse?: boolean; authors?: Who[]; pickers?: Who[] }
 
 function Host({ view, round }: HostGameProps) {
+  const w = useWords()
   if (!round?.prompt) return null
   const connected = view.players.filter((p) => p.connected).length
   return (
@@ -21,7 +23,7 @@ function Host({ view, round }: HostGameProps) {
               <span className="fib__text">{o.text}</span>
               {view.phase === 'reveal' && (
                 <span className="fib__meta">
-                  {o.isTruth ? <strong>The truth!</strong> : o.isHouse ? <span>Santa's fib</span> : <span>Fib by <Faces people={o.authors} size={30} /> {o.authors?.map((a) => a.name).join(' & ')}</span>}
+                  {o.isTruth ? <strong>The truth!</strong> : o.isHouse ? <span>{w('houseFib')}</span> : <span>Fib by <Faces people={o.authors} size={30} /> {o.authors?.map((a) => a.name).join(' & ')}</span>}
                   {!!o.pickers?.length && <span className="fib__pickers">Fooled: <Faces people={o.pickers} size={30} /></span>}
                 </span>
               )}
@@ -34,6 +36,7 @@ function Host({ view, round }: HostGameProps) {
 }
 
 function Player({ view, round, act }: PlayerGameProps) {
+  const w = useWords()
   const [text, setText] = useState('')
   if (!round?.prompt) return null
 
@@ -70,7 +73,7 @@ function Player({ view, round, act }: PlayerGameProps) {
     <div className="stack center">
       <Verdict good={round.foundTruth}>{round.foundTruth ? 'You found it!' : 'Fooled!'}</Verdict>
       {round.foundTruth && <p className="phone-prompt">{pts(500)}</p>}
-      {round.fooled > 0 && <p className="phone__score">Your fib fooled {round.fooled} {round.fooled === 1 ? 'elf' : 'elves'}! {pts(round.fooled * 250)}</p>}
+      {round.fooled > 0 && <p className="phone__score">Your fib fooled {round.fooled} {w(round.fooled === 1 ? 'player' : 'players')}! {pts(round.fooled * 250)}</p>}
       <p className="muted">The truth: <strong>{round.truth}</strong></p>
     </div>
   )

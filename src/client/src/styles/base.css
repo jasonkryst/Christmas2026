@@ -14,8 +14,9 @@ body {
   font-family: var(--font-body);
   font-size: var(--step-0);
   line-height: 1.5;
+  /* The glow sits at the top once; it must not tile down pages taller than the screen. */
   background:
-    radial-gradient(1200px 600px at 50% -10%, var(--pine-lit), transparent 70%),
+    radial-gradient(1200px 600px at 50% -10%, var(--pine-lit), transparent 70%) top center / 100% 600px no-repeat,
     var(--pine);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
