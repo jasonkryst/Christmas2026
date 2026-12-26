@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Avatar } from './Avatar'
+import { NoteToast } from './NoteToast'
 import { serverTime } from '../lib/clock'
 import { buzz } from '../lib/sound'
 import type { InboxNote, PlayerView } from '../lib/types'
@@ -28,10 +29,9 @@ export function HolidayNotes({ view, send }: { view: PlayerView; send: (to: stri
       lastSeen.current = newest.id
       setToast(newest)
       buzz([30, 60, 30])
-      const id = setTimeout(() => setToast(null), 6500)
-      return () => clearTimeout(id)
     }
   }, [inbox])
+  const closeToast = useCallback(() => setToast(null), [])
 
   const submit = async (body: string) => {
     if (!body.trim() || busy) return
@@ -50,13 +50,13 @@ export function HolidayNotes({ view, send }: { view: PlayerView; send: (to: stri
   return (
     <>
       {toast && (
-        <button type="button" className="note-toast" onClick={() => { setToast(null); setOpen(true) }}>
-          {toast.from ? <Avatar id={toast.from.avatar} size={36} /> : <span className="note-toast__anon">🤫</span>}
-          <span>
-            <strong>{toast.from ? toast.from.name : 'A Secret Santa'}{toast.toAll ? ' (to everyone)' : ''}</strong>
-            {toast.text}
-          </span>
-        </button>
+        <NoteToast
+          key={toast.id}
+          note={toast}
+          playing={view.stage === 'playing'}
+          onClose={closeToast}
+          onOpen={() => { setToast(null); setOpen(true); setMsg(null) }}
+        />
       )}
       <button type="button" className="notes__toggle" aria-label="Holiday Notes" onClick={() => { setOpen(true); setMsg(null) }}>💌</button>
       {open && (
