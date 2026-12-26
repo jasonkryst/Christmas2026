@@ -1,0 +1,128 @@
+name: Release
+
+# Automatic versioning (docs/ci-cd.md). Every push to main runs release-please:
+#  - feat:/fix:/perf: commits (or a breaking "!") open or update the release PR, which bumps
+#    Directory.Build.props, src/client/package.json and CHANGELOG.md. This workflow arms the PR's
+#    auto-merge, so it merges itself once the required checks pass.
+#  - When the release PR merges, release-please tags vX.Y.Z and creates the GitHub release, and
+#    the publish job builds ghcr.io/<owner>/christmas2026:X.Y.Z, :X.Y, :X and moves :latest.
+# workflow_dispatch republishes the images for an existing tag.
+#
+# RELEASE_PLEASE_TOKEN (fine-grained PAT: contents + pull requests read/write on this repo):
+# a PR opened with GITHUB_TOKEN gets no CI runs, so it could never pass the required checks.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish images for (for example v1.0.0)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - name: Check the release token
+        env:
+          TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::RELEASE_PLEASE_TOKEN is not set. Add a fine-grained PAT (Contents + Pull requests: read/write on this repo): gh secret set RELEASE_PLEASE_TOKEN"
+            exit 1
+          fi
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        id: release
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - name: Let the release PR merge itself once CI passes
+        if: steps.release.outputs.prs_created == 'true' || steps.release.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          PR_JSON: ${{ steps.release.outputs.pr }}
+        run: |
+          num=$(jq -r '.number // empty' <<< "$PR_JSON")
+          if [ -n "$num" ]; then
+            gh pr merge "$num" --auto --squash --repo "$GITHUB_REPOSITORY"
+            echo "Release PR #$num will merge when its checks pass."
+          fi
+
+  publish:
+    needs: release-please
+    if: always() && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || needs.release-please.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+      - name: Resolve version and tags
+        run: |
+          VERSION="${TAG#v}"
+          [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]] || { echo "::error::not a release version: $TAG"; exit 1; }
+          FILE_VERSION=$(sed -nE 's|.*<Version>([^<]+)</Version>.*|\1|p' Directory.Build.props)
+          [ "$FILE_VERSION" = "$VERSION" ] || { echo "::error::tag $TAG but Directory.Build.props says $FILE_VERSION"; exit 1; }
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/christmas2026"
+          {
+            echo "VERSION=$VERSION"
+            echo "TAGS<<EOF"
+            echo "$IMAGE:$VERSION"
+            echo "$IMAGE:${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            echo "$IMAGE:${BASH_REMATCH[1]}"
+            echo "$IMAGE:latest"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build for the vulnerability gate
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: christmas2026:release
+          build-args: APP_VERSION=${{ env.VERSION }}
+          cache-from: type=gha
+      - name: Vulnerability gate before push (fixable CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: christmas2026:release
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: 1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push X.Y.Z, X.Y, X and latest (multi-arch)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          provenance: true
+          sbom: true
+          platforms: linux/amd64,linux/arm64
+          build-args: APP_VERSION=${{ env.VERSION }}
+          tags: ${{ env.TAGS }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

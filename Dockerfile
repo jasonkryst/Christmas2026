@@ -11,14 +11,17 @@ RUN npm run build
 
 # ---------- server: restore (cached by csproj), then publish
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server
+# CI passes the release version (or 1.2.3-ci.N+sha); shown at /api/health and on the home page.
+ARG APP_VERSION=
 WORKDIR /src
-COPY global.json NorthPole.sln ./
+COPY global.json NorthPole.sln Directory.Build.props ./
 COPY src/server/NorthPole.Core/NorthPole.Core.csproj src/server/NorthPole.Core/
 COPY src/server/NorthPole.Data/NorthPole.Data.csproj src/server/NorthPole.Data/
 COPY src/server/NorthPole.Api/NorthPole.Api.csproj src/server/NorthPole.Api/
 RUN dotnet restore src/server/NorthPole.Api/NorthPole.Api.csproj
 COPY src/server/ src/server/
-RUN dotnet publish src/server/NorthPole.Api/NorthPole.Api.csproj -c Release -o /app --no-restore /p:UseAppHost=false
+RUN dotnet publish src/server/NorthPole.Api/NorthPole.Api.csproj -c Release -o /app --no-restore /p:UseAppHost=false \
+    ${APP_VERSION:+/p:InformationalVersion=$APP_VERSION}
 
 # ---------- runtime
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime

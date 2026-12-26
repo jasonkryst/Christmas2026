@@ -11,11 +11,23 @@ public static class PublicEndpoints
 {
     public sealed record CreateRoomRequest(string? Pin);
 
+    /// <summary>The running version: the release number, or 1.2.3-ci.N+sha for CI builds (build metadata trimmed to a short sha).</summary>
+    public static readonly string AppVersion = ReadVersion();
+
+    private static string ReadVersion()
+    {
+        var v = typeof(PublicEndpoints).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "0.0.0";
+        var plus = v.IndexOf('+');
+        return plus >= 0 && v.Length > plus + 8 ? v[..(plus + 8)] : v;
+    }
+
     public static void MapPublicEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api");
 
-        api.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+        api.MapGet("/health", () => Results.Ok(new { status = "ok", version = AppVersion }));
 
         // Google Analytics measurement ID (from the GA_MEASUREMENT_ID env var), or null when it's off.
         api.MapGet("/analytics", (Microsoft.Extensions.Options.IOptions<NorthPole.Api.Startup.AnalyticsOptions> o) =>
@@ -24,6 +36,7 @@ public static class PublicEndpoints
         api.MapGet("/config", (RoomManager rooms, HostPinService pin) => Results.Ok(new
         {
             hostPinRequired = pin.IsRequired,
+            version = AppVersion,
             maxPlayers = Room.MaxPlayers,
             maxNameLength = Room.MaxNameLength,
             avatars = Avatars.All,
