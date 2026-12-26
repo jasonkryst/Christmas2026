@@ -21,6 +21,7 @@ Built for Christmas Day 2026, and designed to grow in future years.
 | 🕵️ | **Odd Elf Out** | Everyone gets the same secret word, except one elf who gets a similar one (and doesn't know it). Give a one-word clue, then vote out the odd elf. |
 | 📞 | **Elf Telephone** | Draw your secret word, guess the next elf's drawing, draw their guess… then watch every chain go wrong on the TV. |
 | 🧸 | **Shelf Shuffle** | Memorise a shelf of holiday things, the lights go out, and something's gone. Tap what's missing. The shelf grows each round, and later the elves rearrange it too. |
+| 🍪 | **Cookie Jar Dare** | Push your luck. The cookie jar fills faster and faster, so tap STASH to keep what's in it. Wait too long and Mrs. Claus catches you with nothing. Footsteps warn she's coming… or are they a fake-out? |
 | 💸 | **Gift Auction** | Bid secretly with 1,000 North Pole bucks on wrapped mystery gifts. Treasure or coal? Leftover bucks become points. |
 
 **Between and around the games:**

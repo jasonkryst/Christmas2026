@@ -1,5 +1,6 @@
 import { ChimneyDrop } from './ChimneyDrop'
 import { CocoaEstimates } from './CocoaEstimates'
+import { CookieJar } from './CookieJar'
 import { ElfTelephone } from './ElfTelephone'
 import { FibbingElves } from './FibbingElves'
 import { GiftAuction } from './GiftAuction'
@@ -30,4 +31,5 @@ export const GAMES: Record<string, GameUi> = {
   'gift-auction': GiftAuction,
   'elf-telephone': ElfTelephone,
   'shelf-shuffle': ShelfShuffle,
+  'cookie-jar': CookieJar,
 }

@@ -352,3 +352,49 @@
 .shelf-phone__emoji { font-size: 3.2rem; line-height: 1; }
 .shelf-phone__answer { font-size: 2rem; vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) { .shelf__eyes, .shelf__found { animation: none; } }
+
+/* ---------------------------------------------------------------- Cookie Jar Dare */
+.cookiejar { justify-items: center; align-content: center; gap: 0.7em; }
+.cookiejar__lead { font-size: var(--step-2); font-weight: 700; text-align: center; margin: 0; }
+.cookiejar__lead strong { color: var(--gilt); }
+.cookiejar__jar { font-size: 5em; line-height: 1; }
+.cookiejar__jar--closed { animation: jar-wobble 0.9s ease-in-out infinite; }
+.cookiejar__pot { display: flex; align-items: center; gap: 0.3em; }
+.cookiejar__count { font-family: var(--font-display); font-weight: 800; font-size: 6em; line-height: 1; color: var(--gilt); font-variant-numeric: tabular-nums; min-width: 3.2ch; text-align: right; }
+.cookiejar__unit { font-size: 3em; }
+.cookiejar--footsteps .cookiejar__pot { animation: jar-shake 0.15s linear infinite; }
+.cookiejar--footsteps .cookiejar__lead { color: var(--cranberry); animation: jar-shake 0.2s linear infinite; }
+.cookiejar__table { display: flex; flex-wrap: wrap; gap: 1em 2em; justify-content: center; align-items: flex-start; max-width: 60em; }
+.cookiejar__still { display: grid; gap: 0.4em; justify-items: center; }
+.cookiejar__label { color: var(--kraft); font-weight: 700; }
+.cookiejar__hands { display: flex; flex-wrap: wrap; gap: 0.4em; justify-content: center; max-width: 30em; }
+.cookiejar__hand { animation: jar-grab 0.6s ease-in-out infinite alternate; }
+.cookiejar__hand:nth-child(2n) { animation-delay: 0.3s; }
+.cookiejar__stashes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(12em, auto)); gap: 0.35em 1.2em; }
+.cookiejar__stashes li { display: flex; align-items: center; gap: 0.5em; padding: 0.25em 0.7em 0.25em 0.3em; border-radius: 999px; background: rgb(0 0 0 / 0.25); animation: pop-in 0.3s ease-out; }
+.cookiejar__name { font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 9em; }
+.cookiejar__val { color: var(--gilt); font-weight: 800; font-variant-numeric: tabular-nums; }
+.cookiejar__caught { display: grid; justify-items: center; gap: 0.4em; }
+.cookiejar__mrs { font-size: 5em; line-height: 1; animation: pop-in 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.4); }
+.cookiejar__busted { display: flex; align-items: center; gap: 0.6em; color: var(--cranberry); font-weight: 800; font-size: var(--step-1); }
+@keyframes jar-wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes jar-shake { 0% { transform: translate(0, 0); } 25% { transform: translate(-3px, 1px); } 50% { transform: translate(2px, -1px); } 75% { transform: translate(-1px, 2px); } }
+@keyframes jar-grab { from { transform: translateY(0); } to { transform: translateY(-0.25em) rotate(-6deg); } }
+
+.cookiejar-phone { gap: 1rem; padding-top: 1rem; }
+.cookiejar-phone__warn { font-weight: 800; font-size: 1.2rem; margin: 0; min-height: 1.6em; }
+.cookiejar-phone--footsteps .cookiejar-phone__warn { color: var(--cranberry); }
+.cookiejar-phone__btn {
+  width: min(78vw, 46dvh, 20rem); aspect-ratio: 1; border-radius: 50%; border: 0.4rem solid var(--gilt);
+  background: radial-gradient(circle at 35% 30%, #f6d08b, #c98a3a 70%, #8a5520); color: var(--pine-deep);
+  display: grid; place-content: center; gap: 0.2rem; font: inherit; cursor: pointer;
+  box-shadow: 0 0.6rem 0 #6b3f14, 0 1rem 2rem rgb(0 0 0 / 0.4); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.cookiejar-phone__btn:active { transform: translateY(0.4rem); box-shadow: 0 0.2rem 0 #6b3f14, 0 0.5rem 1rem rgb(0 0 0 / 0.4); }
+.cookiejar-phone--footsteps .cookiejar-phone__btn { animation: jar-shake 0.15s linear infinite; }
+.cookiejar-phone__count { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.6rem, 14vw, 4.2rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.cookiejar-phone__label { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; }
+@media (prefers-reduced-motion: reduce) {
+  .cookiejar__jar--closed, .cookiejar__hand, .cookiejar--footsteps .cookiejar__pot, .cookiejar--footsteps .cookiejar__lead, .cookiejar-phone--footsteps .cookiejar-phone__btn { animation: none; }
+}
+
