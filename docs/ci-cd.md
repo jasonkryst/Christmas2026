@@ -61,6 +61,8 @@ The flow:
 
 The running version shows at `/api/health` and at the bottom of the home page. CI builds report `X.Y.Z-ci.<run>+<sha>`.
 
+**History:** v1.0.0 to v1.2.0 were released by hand on Christmas Day. release-please continues from v1.2.0 (`bootstrap-sha` in `release-please-config.json`).
+
 **Republishing a release's images:** Actions → Release → Run workflow → tag `vX.Y.Z`.
 
 **Secret needed:** `RELEASE_PLEASE_TOKEN`, a fine-grained PAT with *Contents* and *Pull requests* read/write on this repo. A PR opened with the default `GITHUB_TOKEN` gets no CI runs, so it could never pass the required checks.
