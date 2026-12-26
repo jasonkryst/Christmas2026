@@ -1,6 +1,6 @@
-# Game backlog: ideas for Christmas 2027
+# Game backlog: Christmas edition ideas for 2027
 
-Ideas for new mini-games, written on Christmas Day 2026 after watching the family play. Each fills a gap in what we already have:
+Ideas for new mini-games for Holiday Party Night's Christmas edition, written on Christmas Day 2026 after watching the family play. Each fills a gap in what we already have:
 
 - **Trivia:** Reindeer Quiz
 - **Voting:** Naughty or Nice
@@ -18,7 +18,7 @@ Ideas for new mini-games, written on Christmas Day 2026 after watching the famil
 - **Memory:** Shelf Shuffle
 - **Push your luck:** Cookie Jar Dare
 
-See also the holiday epics in [`docs/epics/`](epics/): the [seasons foundation](epics/00-seasons-foundation.md), [Easter](epics/easter.md) and [Thanksgiving](epics/thanksgiving.md) and [Halloween](epics/halloween.md).
+Many of these re-skin well for the other editions. See also the holiday epics in [`docs/epics/`](epics/): the [seasons foundation](epics/00-seasons-foundation.md), [Easter](epics/easter.md) and [Thanksgiving](epics/thanksgiving.md) and [Halloween](epics/halloween.md).
 
 Every idea below fits the existing engine (`GameModule`: phases, `OnAction`, separate TV and phone views) and needs no new infrastructure unless it says so.
 

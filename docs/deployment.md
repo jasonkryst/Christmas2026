@@ -1,5 +1,7 @@
 # Deployment
 
+How to run Holiday Party Night (currently the Christmas edition, North Pole Party Night) on your own Docker host.
+
 The app is two containers: **app** (ASP.NET Core serving the API, WebSockets and the React app on port 8080) and **db** (Postgres 17 with a named volume). Nginx Proxy Manager (NPM) terminates HTTPS in front of it.
 
 ## 1. Get the files onto the Docker host
@@ -8,12 +10,12 @@ You only need `docker-compose.yml` and a `.env` file. The image comes from GitHu
 
 ```bash
 mkdir -p ~/northpole && cd ~/northpole
-curl -O https://raw.githubusercontent.com/jasonkryst/Christmas2026/main/docker-compose.yml
-curl -o .env https://raw.githubusercontent.com/jasonkryst/Christmas2026/main/.env.example
+curl -O https://raw.githubusercontent.com/jasonkryst/HolidayPartyNight/main/docker-compose.yml
+curl -o .env https://raw.githubusercontent.com/jasonkryst/HolidayPartyNight/main/.env.example
 nano .env   # set POSTGRES_PASSWORD, ADMIN_PASSWORD, optionally HOST_PIN, APP_PORT and GA_MEASUREMENT_ID
 ```
 
-> The package is private by default if the repository is private. Either make the package public (GitHub → your profile → Packages → christmas2026 → Package settings → Change visibility), or log in on the host first:
+> The image is published as `ghcr.io/jasonkryst/christmas2026`. It kept that name when the repo was renamed to HolidayPartyNight, so existing hosts keep working. The package is private by default if the repository is private. Either make the package public (GitHub → your profile → Packages → christmas2026 → Package settings → Change visibility), or log in on the host first:
 > `echo <a PAT with read:packages> | docker login ghcr.io -u jasonkryst --password-stdin`
 
 To build on the host instead of pulling, clone the repo and run `docker compose up -d --build`.

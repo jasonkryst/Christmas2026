@@ -1,4 +1,4 @@
-# North Pole Party Night — client
+# Holiday Party Night: client
 
 React + Vite + TypeScript. See the root [README](../../README.md) and [docs/architecture.md](../../docs/architecture.md).
 

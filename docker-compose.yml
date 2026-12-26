@@ -1,4 +1,5 @@
-# North Pole Party Night — app + dedicated Postgres.
+# Holiday Party Night (Christmas edition: North Pole Party Night): app + dedicated Postgres.
+# The image keeps its original name (christmas2026) from before the repo was renamed.
 #   cp .env.example .env   (set passwords)
 #   docker compose up -d
 # Then point a Nginx Proxy Manager proxy host at http://<docker-host>:${APP_PORT} with

@@ -1,10 +1,19 @@
-# 🎄 North Pole Party Night
+# 🎉 Holiday Party Night
 
-A holiday party game for up to 10 people in the same room. The **TV is the stage** (prompts, timers, reveals, scoreboard and sound), and **everyone's phone is their controller**. Nothing to install: players scan a QR code on the TV and type their name.
+A party game for holiday get-togethers, for up to 10 people in the same room. The **TV is the stage** (prompts, timers, reveals, scoreboard and sound), and **everyone's phone is their controller**. Nothing to install: players scan a QR code on the TV and type their name.
 
-Built for Christmas Day 2026, and designed to grow in future years.
+Each holiday gets its own **edition**, with its own look, sounds, words, avatars, questions and games, all running on one party engine:
 
-## The games
+| Edition | Status |
+|---|---|
+| 🎄 **Christmas: North Pole Party Night** | **Live.** First played on Christmas Day 2026 (v1.0.0). Everything below describes this edition. |
+| 🐣 Easter: Spring Hop | Planned for Easter 2027 ([epic](docs/epics/easter.md)) |
+| 🎃 Halloween: Monster Mash Night | Planned for Halloween 2027 ([epic](docs/epics/halloween.md)) |
+| 🦃 Thanksgiving: Harvest Table | Planned for Thanksgiving 2027 ([epic](docs/epics/thanksgiving.md)) |
+
+The [seasons foundation](docs/epics/00-seasons-foundation.md) is the work that makes the engine holiday-neutral, so a new edition is just a folder of theme, words and content. Until it lands, the app runs the Christmas edition, which is why the code, the UI and some names still say "North Pole".
+
+## The games (Christmas edition)
 
 | | Game | What happens |
 |---|---|---|
@@ -36,7 +45,7 @@ Built for Christmas Day 2026, and designed to grow in future years.
 - **🛠️ Survives restarts:** if the server restarts or updates mid-party, the party comes back. Phones and the TV rejoin by themselves, and an interrupted game restarts from its intro.
 - **⚙️ Game rules and TV preview in the admin:** tune rounds and timers per game, and see how a question looks on the TV at 1080p to 4K before saving it.
 
-The **Head Elf** (the first player to join) chooses which games to play, in what order, and the pace (Normal or Relaxed). They start and skip ahead from their phone.
+The **Head Elf** (the first player to join; other editions will have their own host title) chooses which games to play, in what order, and the pace (Normal or Relaxed). They start and skip ahead from their phone.
 
 ## How a party works
 
@@ -56,7 +65,7 @@ docker compose up -d        # app on :8080, Postgres in its own container
 
 Then put it behind Nginx Proxy Manager with **Websockets Support** turned on. See **[docs/deployment.md](docs/deployment.md)**.
 
-Images are published to GitHub Container Registry on every push to `main`: `ghcr.io/jasonkryst/christmas2026:latest`.
+Images are published to GitHub Container Registry as `ghcr.io/jasonkryst/christmas2026`. The image keeps its original name, so existing servers don't need changing. `latest` is the newest release, cut automatically from conventional commit titles, and `main` follows every merge. See **[docs/ci-cd.md](docs/ci-cd.md)**.
 
 ## Local development
 
@@ -83,7 +92,7 @@ Tests: `dotnet test` (game rules, scoring, timers, room lifecycle, answer matchi
 ```
 src/
   server/
-    NorthPole.Core/    Game engine: rooms, players, the 7 game modules, answer matching, seed content
+    NorthPole.Core/    Game engine: rooms, players, the 15 game modules, answer matching, seed content
     NorthPole.Data/    EF Core + Postgres: entities, migrations, seeding
     NorthPole.Api/     ASP.NET Core host: SignalR hub, 20 Hz ticker, REST + admin API, serves the SPA
   client/              React + Vite + TypeScript (TV stage, phone controller, admin panel)
@@ -100,3 +109,7 @@ docs/                  Architecture, deployment, admin guide, adding a game, des
 - [Adding a game](docs/adding-a-game.md): the plugin model, step by step
 - [Design decisions](docs/decisions.md): the calls made while building, and why
 - [Security review](docs/security.md): OWASP Top 10 review, fixes and deployment recommendations
+- [CI/CD and releases](docs/ci-cd.md): branch protection, required checks, automatic versioning and image tags
+- [Game backlog](docs/game-backlog.md) and the [holiday epics](docs/epics/): what's next, and new editions
+
+The code keeps the `NorthPole.*` names from when this was a Christmas-only app. It's an internal name, and renaming it isn't worth the churn.
