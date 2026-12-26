@@ -1,5 +1,7 @@
 # CI/CD, branch protection and releases
 
+For the Holiday Party Night repository ([jasonkryst/HolidayPartyNight](https://github.com/jasonkryst/HolidayPartyNight), renamed from Christmas2026 in December 2026; GitHub redirects the old URLs). The container image keeps its original name, `ghcr.io/jasonkryst/christmas2026`.
+
 Matches the setup in BookWheel and MyFinances.
 
 ## Branch protection: the "Protect main" ruleset
@@ -25,10 +27,10 @@ The repository ruleset (Settings → Rules → Rulesets) applies to the default 
 The ruleset is stored as code in [`.github/rulesets/protect-main.json`](../.github/rulesets/protect-main.json). To re-apply it after editing:
 
 ```bash
-gh api -X PUT repos/jasonkryst/Christmas2026/rulesets/<id> --input .github/rulesets/protect-main.json
+gh api -X PUT repos/jasonkryst/HolidayPartyNight/rulesets/<id> --input .github/rulesets/protect-main.json
 ```
 
-To create it from scratch, use `-X POST repos/jasonkryst/Christmas2026/rulesets`.
+To create it from scratch, use `-X POST repos/jasonkryst/HolidayPartyNight/rulesets`.
 
 ## Workflows
 

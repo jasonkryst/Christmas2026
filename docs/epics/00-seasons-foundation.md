@@ -1,5 +1,7 @@
 # Epic 0: Seasons foundation (one party engine, many holidays)
 
+This is the epic that turns Holiday Party Night from a Christmas app into a holiday platform.
+
 **Goal:** make the party engine holiday-neutral, so a *season* (Christmas, Easter, Thanksgiving, and later others) is a self-contained package of theme, words, sounds, avatars, content and games. Christmas becomes the first season, not a hard-coded assumption.
 
 **Why first:** both the Easter and Thanksgiving epics depend on it. Without it, each holiday is a fork of the repo, and fixes made in one never reach the others.
@@ -36,6 +38,6 @@
 
 ## Risks and notes
 - **Scope creep into "make everything configurable":** only parameterise what a second season actually needs. Easter and Thanksgiving are the test cases.
-- **Brand drift:** the repo is called North Pole. Keep the code namespace and only rename what players see.
+- **Naming:** the product is **Holiday Party Night** (the repo was renamed in December 2026), and "North Pole Party Night" becomes the Christmas edition's name in its lexicon. Keep the `NorthPole.*` code namespace and only rename what players see. Renaming the `christmas2026` image would mean changing every deployed `docker-compose.yml`, so if it's ever renamed, publish under both names for a release first.
 - **Fonts:** Baloo 2 and Atkinson work for every season. Keep them for consistency and readability.
 - **Estimate:** about 1.5–2 weeks of evenings. Do it in January–February 2027, when nothing depends on it.
